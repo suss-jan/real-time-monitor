@@ -1,0 +1,24 @@
+# Independent .NET monitoring engine
+
+Requires .NET 10 SDK and a NEW fictional database from data-generator. This is a localhost-only educational demo, not a production service.
+
+From the repository root:
+
+```sh
+python data-generator/generator.py --db demo.db
+dotnet test backend/ExecutionMonitoring.slnx
+dotnet run --project backend/src/Api -- --urls http://127.0.0.1:5080 --Ingestion:DatabasePath "$(pwd)/demo.db"
+```
+
+Use an absolute database path (PowerShell: `"$PWD/demo.db"`). The API connects with SQLite ReadOnly mode. The generator is the only writer. Browse http://127.0.0.1:5080/api/monitoring/snapshot, /health/ready, and the SignalR hub /hubs/monitoring. The JSON shape matches the TypeScript contract. Use the integration branch for the real frontend transport; the frontend foundation uses a mock.
+
+## Scope
+- Four project layers: Domain, Application, Infrastructure, API.
+- Source cursor with overlap + periodic full reconciliation. The simulator has a generated-time index and UTC timestamps. Schedules and metadata are snapshots in this version; optimize their retrieval after measuring.
+- Single writer; cached parent and detail projections; source-clock evaluation of schedule boundaries; instrument-target relationship index.
+- Gross generated quantity is a proxy. No actual fills, parent changes, order lifecycle events, production connectivity or execution APIs.
+- SignalR sends contiguous revisions and heartbeats. Full snapshots are consistent at each revision. Alert and row updates are emitted together. Detail history is broadcast in this demo, not scoped yet.
+- Configurable rule thresholds. Unknown reference/quote data does not create or clear a breach. Previously open alerts retain their last observation until recovery is evidenced.
+- Built-in metrics and traces, optional OTLP exporter via OTEL_EXPORTER_OTLP_ENDPOINT; no technical metrics in business UI.
+
+The initial implementation copies read-model arrays per poll and scans schedule boundaries. Publication is sequential with a timeout; a production implementation may need a bounded coalescing queue, scoped detail subscriptions and separate alert delivery. No latency guarantees or load-test results. Do not expose it publicly as a service without authentication, authorization, origin policy and security review.
