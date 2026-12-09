@@ -5,9 +5,9 @@ This is an independent synthetic demo. The TypeScript reference is at frontend/s
 ## Snapshot and changes
 A snapshot contains a session ID, monotonically increasing publication revision, source as-of time, parent summaries, detail records, alert state and dashboard summary. A delta represents one contiguous revision and contains row upserts/removals, detail replacements, alert transitions and a consistent dashboard summary. Snapshot replaces state atomically. Unknown sessions, revision gaps and reconnects require a new snapshot; ignore duplicate or older revisions in the same session. Buffer incoming deltas while fetching the snapshot; cap the buffer. Production detail subscriptions should be scoped to the selected order instead of broadcasting full history. The mock transport includes all details for offline convenience.
 
-## Planned endpoints
+## Demo endpoints
 - GET /api/monitoring/snapshot
 - GET /api/monitoring/orders/{targetId}
 - SignalR hub /hubs/monitoring, event MonitoringDelta
 
-These endpoints are planned, not yet implemented. No order amendment or execution APIs. Technical telemetry is not part of this contract.
+The independent .NET backend implements these routes. The live adapter checks envelope shape; comprehensive runtime schema validation remains a future hardening task. No order amendment or execution APIs. Technical telemetry is not part of this contract.

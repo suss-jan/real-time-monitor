@@ -1,5 +1,35 @@
 # Real-time Monitor
 
-An independent, educational real-time monitoring demo using fictional orders and simulated data. No production integrations, proprietary source code, or real client information are included.
+Independent, educational real-time monitoring demo with entirely fictional orders, instruments, clients and prices. No proprietary code, actual trading data or real company integration.
 
-The frontend is developed on a feature branch. See its README for local setup.
+## Start the standalone frontend
+
+```sh
+cd frontend
+npm install
+npm run dev
+```
+
+## Run the full independent demo
+
+From the repository root, in three terminals:
+
+```sh
+# Terminal 1: creates a new database; refuses to overwrite existing paths.
+python data-generator/generator.py --db demo.db --mode stream --speed 120
+# Terminal 2: read-only backend (use an absolute DB path).
+dotnet run --project backend/src/Api -- --urls http://127.0.0.1:5080 --Ingestion:DatabasePath "$(pwd)/demo.db"
+# Terminal 3: browser with real local HTTP + SignalR transport.
+cd frontend
+VITE_MONITOR_MODE=live npm run dev
+```
+
+Requires Python 3.11+, .NET 10 SDK and Node 22.12+. PowerShell: set `$env:VITE_MONITOR_MODE="live"` before running npm, and use `"$PWD/demo.db"` for the database path. Open the Vite URL printed in the terminal. Mock mode is the default when the environment variable is absent.
+
+## Architecture and development
+- [HTML design prototype](docs/frontend/order-monitor-v0.3.html) — download and open locally.
+- [Architecture](docs/architecture/v0.3.md) · [Frontend](docs/frontend/v0.3.md) · [Contracts](contracts/README.md)
+- [Generator](data-generator/README.md) · [Backend](backend/README.md) · [Frontend setup](frontend/README.md)
+- [Contributing](CONTRIBUTING.md) · [Coding agent instructions](AGENTS.md)
+
+This is an unauthenticated localhost-only demonstration. Gross generated quantity is not filled quantity; reference price and schedule rules are provisional. No production deployment, order actions, real connectivity or latency claims.

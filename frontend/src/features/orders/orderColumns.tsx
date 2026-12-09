@@ -31,7 +31,7 @@ export const orderColumns: ColDef<TargetSummary>[] = [
   { field: 'expectedQuantity', headerName: 'Expected', valueFormatter: numeric },
   { field: 'generatedQuantity', headerName: 'Generated', valueFormatter: numeric },
   { field: 'shortfallPp', headerName: 'Shortfall pp', valueFormatter: numeric, sort: 'desc',
-    cellClassRules: { negative: p => p.value != null && p.value >= 10 } },
+    cellClassRules: { negative: p => p.data?.monitoringStatus === 'Late' } },
   { field: 'priceMovePct', headerName: 'Ref. move %', valueFormatter: percentage },
   { field: 'monitoringStatus', headerName: 'Monitor', cellRenderer: renderStatus, width: 125 },
   { field: 'openAlertCount', headerName: 'Alerts', width: 90 },

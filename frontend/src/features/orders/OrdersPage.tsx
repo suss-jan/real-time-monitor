@@ -3,13 +3,15 @@ import { useSearchParams } from 'react-router-dom';
 import type { GridApi, GridReadyEvent, GetRowIdParams, RowDoubleClickedEvent, CellKeyDownEvent } from 'ag-grid-community';
 import type { TargetSummary } from '../../shared/contracts/monitoring';
 import { DataGrid } from '../../shared/ui/DataGrid';
-import { monitoringStore } from '../../stores/useMonitoring';
+import { monitoringStore, useMonitoring } from '../../stores/useMonitoring';
 import { orderColumns } from './orderColumns';
 
 const getRowId = (p: GetRowIdParams<TargetSummary>) => p.data.targetId;
 
 export function OrdersPage({ dark, onOpen }: { dark: boolean; onOpen: (id: string) => void }) {
   const [params, setParams] = useSearchParams();
+  const markets = useMonitoring(s => s.snapshot?.dashboard.markets);
+  const strategies = useMonitoring(s => s.snapshot?.dashboard.strategies);
   const [search, setSearch] = useState('');
   const [liveSort, setLiveSort] = useState(true);
   const [displayed, setDisplayed] = useState(0);
@@ -80,10 +82,10 @@ export function OrdersPage({ dark, onOpen }: { dark: boolean; onOpen: (id: strin
     <div className="toolbar">
       <input aria-label="Search orders" placeholder="Search ID, symbol or client" value={search} onChange={e => setSearch(e.target.value)} />
       <select aria-label="Market" value={market} onChange={e => setFilter('market', e.target.value)}>
-        <option value="">All markets</option>{['HK','JP','AU','SG'].map(v => <option key={v}>{v}</option>)}
+        <option value="">All markets</option>{markets?.map(v => <option key={v.name}>{v.name}</option>)}
       </select>
       <select aria-label="Strategy" value={strategy} onChange={e => setFilter('strategy', e.target.value)}>
-        <option value="">All strategies</option>{['VWAP','TWAP','Participation'].map(v => <option key={v}>{v}</option>)}
+        <option value="">All strategies</option>{strategies?.map(v => <option key={v.name}>{v.name}</option>)}
       </select>
       <select aria-label="Monitoring status" value={status} onChange={e => setFilter('status', e.target.value)}>
         <option value="">All monitoring states</option>{['Late','At risk','On track','Not evaluated'].map(v => <option key={v}>{v}</option>)}

@@ -4,8 +4,8 @@ import { useMonitoring } from '../stores/useMonitoring';
 import type { Coverage } from '../shared/contracts/monitoring';
 import { time } from '../shared/ui/format';
 
-export function TradingLayout({ children, dark, onTheme, playing, onPlay, onNext, onCoverage, onResync }: {
-  children: ReactNode; dark: boolean; onTheme: () => void; playing: boolean; onPlay: () => void;
+export function TradingLayout({ children, demo, dark, onTheme, playing, onPlay, onNext, onCoverage, onResync }: {
+  children: ReactNode; demo: boolean; dark: boolean; onTheme: () => void; playing: boolean; onPlay: () => void;
   onNext: () => void; onCoverage: (value: Coverage) => void; onResync: () => void;
 }) {
   const feed = useMonitoring(s => s.feed);
@@ -15,14 +15,14 @@ export function TradingLayout({ children, dark, onTheme, playing, onPlay, onNext
   return <div className={dark ? 'app dark' : 'app'}>
     <header className="header">
       <div className="between">
-        <div><h1>Order Monitor <span className="demo-label">SYNTHETIC DEMO</span></h1><small>Simulated session · {time(asOf)} UTC</small></div>
+        <div><h1>Order Monitor <span className="demo-label">{demo ? 'SYNTHETIC DEMO' : 'SYNTHETIC LIVE'}</span></h1><small>Simulated session · {time(asOf)} UTC</small></div>
         <div className="toolbar">
-          <span role="status" className={'feed ' + feed}>● {feed === 'live' ? playing ? 'Demo running' : 'Demo paused' : feed}</span>
+          <span role="status" className={'feed ' + feed}>● {feed === 'live' ? demo ? playing ? 'Demo running' : 'Demo paused' : 'Live source' : feed}</span>
           {feed === 'stale' && <button onClick={onResync}>Resync</button>}
-          <select aria-label="Data coverage" value={coverage} onChange={e => onCoverage(e.target.value === 'enriched' ? 'enriched' : 'base')}>
+          {demo && <><select aria-label="Data coverage" value={coverage} onChange={e => onCoverage(e.target.value === 'enriched' ? 'enriched' : 'base')}>
             <option value="base">Existing three-table model</option><option value="enriched">Proposed enriched feeds</option>
           </select>
-          <button onClick={onNext}>Next demo event</button><button onClick={onPlay}>{playing ? 'Pause demo' : 'Play demo'}</button>
+          <button onClick={onNext}>Next demo event</button><button onClick={onPlay}>{playing ? 'Pause demo' : 'Play demo'}</button></>}
           <button onClick={onTheme}>{dark ? 'Light mode' : 'Dark mode'}</button>
         </div>
       </div>
