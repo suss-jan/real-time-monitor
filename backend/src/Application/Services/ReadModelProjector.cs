@@ -12,12 +12,13 @@ internal static class ReadModelProjector
     {
         var p = state.Parent ?? throw new InvalidOperationException("Cannot project an unknown parent.");
         var m = state.Metadata;
-        var status = release.Alert.Outcome == RuleOutcome.Breached ? "Late" :
-            price.Alert.Outcome == RuleOutcome.Breached ? "At risk" :
-            openCount > 0 || release.Alert.Outcome == RuleOutcome.Unavailable ||
-            price.Alert.Outcome == RuleOutcome.Unavailable ? "Not evaluated" :
-            release.Alert.Outcome == RuleOutcome.Healthy || price.Alert.Outcome == RuleOutcome.Healthy
-                ? "On track" : "Not evaluated";
+        var status = MonitoringAssessment.Determine(release.Alert.Outcome, price.Alert.Outcome, openCount) switch
+        {
+            MonitoringStatus.Late => "Late",
+            MonitoringStatus.AtRisk => "At risk",
+            MonitoringStatus.OnTrack => "On track",
+            _ => "Not evaluated",
+        };
         return new TargetSummary(p.TargetId, p.Symbol, p.Market, m?.Currency ?? "Unknown",
             p.Strategy, p.Side, p.Quantity, p.CreatedAt, m?.StartAt, m?.EndAt,
             m?.Client, m?.Account, m?.FlowType, m?.OrderType, m?.LimitPrice,

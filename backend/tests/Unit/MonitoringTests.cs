@@ -129,4 +129,30 @@ public sealed class MonitoringTests
         Assert.Empty(engine.GetSnapshot()!.Orders);
         Assert.Empty(engine.GetSnapshot()!.Alerts);
     }
+
+    [Fact]
+    public void ChildBeforeParentIsRetainedButCannotClaimAnotherTargetsSchedule()
+    {
+        var engine = new AlgoMonitoringService(new RuleSettings());
+        var now = Start.AddMinutes(10);
+        var child = new WorkOrder("DEMO-W", Parent.TargetId, Schedule.ScheduleId, 200, 20m, "New", now);
+        engine.Apply(Batch(now, orders: [child]));
+        Assert.Empty(engine.GetSnapshot()!.Orders);
+        Assert.Throws<InvalidDataException>(() =>
+            engine.Apply(Batch(now, schedules: [Schedule with { TargetId = "DEMO-OTHER" }])));
+        engine.Apply(Batch(now, [Parent], [Schedule]));
+        Assert.Equal(200, Assert.Single(engine.GetSnapshot()!.Orders).GeneratedQuantity);
+    }
+
+    [Fact]
+    public void RejectedNewSessionDoesNotReplaceLastGoodSnapshot()
+    {
+        var engine = new AlgoMonitoringService(new RuleSettings());
+        var now = Start.AddMinutes(10);
+        engine.Apply(Batch(now, [Parent], [Schedule]));
+        var before = engine.GetSnapshot();
+        Assert.Throws<InvalidDataException>(() => engine.Apply(
+            Batch(Start, [Parent with { Quantity = 0 }]) with { SessionId = "demo-next" }));
+        Assert.Same(before, engine.GetSnapshot());
+    }
 }

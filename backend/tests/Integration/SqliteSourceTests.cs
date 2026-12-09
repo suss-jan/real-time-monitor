@@ -41,6 +41,16 @@ public sealed class SqliteSourceTests
             Assert.Equal(2, second.Batch.WorkOrders.Count);
             Assert.Equal(first.NextCursor.WorkOrderTime, second.NextCursor.WorkOrderTime);
             Assert.Contains(second.Batch.WorkOrders, w => w.WorkOrderId == "DEMO-W1");
+
+            // A record delayed beyond the overlap is recoverable by full reconciliation.
+            command.CommandText = """
+                INSERT INTO work_order VALUES ('DEMO-W0','DEMO-T','DEMO-S',50,20,'New',
+                    '2030-01-02T09:59:00.000Z','2030-01-02T10:00:08.000Z');
+                UPDATE source_clock SET as_of='2030-01-02T10:00:08.000Z';
+                """;
+            command.ExecuteNonQuery();
+            Assert.DoesNotContain(source.Read(second.NextCursor).Batch.WorkOrders, w => w.WorkOrderId == "DEMO-W0");
+            Assert.Contains(source.Read(second.NextCursor, reconcile: true).Batch.WorkOrders, w => w.WorkOrderId == "DEMO-W0");
         }
         finally
         {
