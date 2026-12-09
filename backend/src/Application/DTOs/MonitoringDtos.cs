@@ -14,7 +14,7 @@ public sealed record ScheduleDto(string ScheduleId, DateTimeOffset ExpectedAt, l
 public sealed record TargetDetail(string TargetId, IReadOnlyList<WorkOrderDto> WorkOrders, IReadOnlyList<ScheduleDto> Schedule);
 public sealed record AlertDto(string AlertId, string TargetId, string RuleId, string Severity,
     string State, double ObservedValue, double Threshold, string Unit,
-    DateTimeOffset OpenedAt, DateTimeOffset ChangedAt);
+    DateTimeOffset OpenedAt, DateTimeOffset ChangedAt, string? ClearReason = null);
 public sealed record GroupSummary(string Name, int Total, int Late, int AtRisk, int Alerts);
 public sealed record DashboardSummary(int? Active, int Total, decimal? OpenNotionalUsd,
     decimal? TotalNotionalUsd, int Late, int? AtRisk, int OpenAlerts, int Evaluated,
