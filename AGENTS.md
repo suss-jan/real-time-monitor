@@ -18,3 +18,11 @@ This is a public, independent educational project. Never add actual company data
 - Keep alert and order lifecycle semantics explicit. Do not equate generated quantity with fills.
 - Run relevant formatting, lint, type checks, builds and tests. Report unrun or failing checks truthfully.
 - Keep telemetry separate from the business workspace except feed freshness.
+
+## Algo Monitoring domain and change policy
+- Use the [domain glossary](docs/domain/glossary.md) in code, tests and discussions. Distinguish source facts from monitoring interpretations; do not invent missing trading semantics.
+- Alerts are a first-class domain module: keep detection rules and alert lifecycle independent of transport, read models and UI. Preserve stable identity; distinguish unavailable, recovered and no-longer-applicable conditions.
+- Keep one modular application and one Infrastructure project. API hosts inbound HTTP/worker adapters; Application owns inbound and outbound ports. Outbound source reads and publication are implemented by Infrastructure. Do not create an interface for every class.
+- For new business behaviour, write a deterministic failing test first, implement the minimum change, then refactor. For existing behaviour, add characterization tests before moving code. Prefer domain tests; use integration tests for SQLite and contract boundaries and a few browser journeys.
+- Follow KISS and YAGNI. Add an abstraction only for a demonstrated independent change axis. Keep rules explicit while there are few, and do not add persistence, generic repositories, queues, microservices or a rule-engine framework without evidence.
+- Preserve wire compatibility where practical; document additive fields and migration decisions. Acknowledge unverified behaviour and run CI before proposing a merge.

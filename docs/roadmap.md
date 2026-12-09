@@ -17,3 +17,6 @@ Reference price definition, release versus generation semantics, cancellation tr
 ## Working agreements
 
 Small feature branches and logical Conventional Commits; reviewable pull requests; no direct feature commits or force pushes to main. Documentation changes follow the same review process. Do not claim tests passed unless run. Use public-safe sample data only.
+
+## Foundation v0.4
+The integration baseline is followed by a dedicated Algo Monitoring foundation refactor: explicit monitored target ownership, alert lifecycle and rule outcomes, narrow ports, outbound source/publisher adapters, glossary and test-first regressions. Next changes should use this foundation and add behaviour tests before expanding feeds or alert rules. Do not infer actual release/fill semantics from the simulator.

@@ -1,5 +1,6 @@
 using Monitoring.Application.Services;
 using Monitoring.Domain.Entities;
+using Monitoring.Domain.Alerts;
 using Monitoring.Domain.Monitoring;
 using Xunit;
 

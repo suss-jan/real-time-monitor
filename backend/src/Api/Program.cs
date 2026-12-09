@@ -6,7 +6,7 @@ using Monitoring.Api.Workers;
 using Monitoring.Application.Interfaces.Inbound;
 using Monitoring.Application.Interfaces.Outbound;
 using Monitoring.Application.Services;
-using Monitoring.Domain.Monitoring;
+using Monitoring.Domain.Alerts;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;

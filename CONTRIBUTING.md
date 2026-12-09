@@ -27,3 +27,6 @@ Do not merge a PR with known build failures unless explicitly agreed and clearly
 ## Quality gates to implement
 
 Frontend: type-check, lint, format check, unit/component tests, production build, browser tests. Backend: restore, build, format check, unit/integration tests. Generator: deterministic fixture and schema checks. Add CI progressively with each component. These checks are planned, not yet configured.
+
+## Business changes
+Use [the glossary](docs/domain/glossary.md) and [current architecture](docs/architecture/v0.4.md). Demonstrate new domain behaviour with a failing test before the fix where practical; verify existing behaviour with characterization tests. Refactor in small commits and review each changed invariant. Add tests at the lowest appropriate layer, and only then use integration/browser tests for the boundaries. Preserve the simplest working design; avoid speculative patterns. Report expected red-test commits and final green status separately.

@@ -14,6 +14,7 @@ public sealed class AlgoMonitoringService(RuleSettings settings) : IMonitoringIn
     private AlertLifecycle _alerts = new();
     private readonly Dictionary<string, TargetSummary> _rows = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TargetDetail> _details = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, AlertDto> _alertRows = new(StringComparer.Ordinal);
     private Snapshot? _snapshot;
     private long _revision;
     private string? _session;
@@ -36,6 +37,7 @@ public sealed class AlgoMonitoringService(RuleSettings settings) : IMonitoringIn
                 _state = state;
                 _rows.Clear(); _details.Clear();
                 _alerts = new AlertLifecycle();
+                _alertRows.Clear();
                 _enriched = false;
             }
             _enriched |= batch.Metadata.Count > 0;
@@ -74,7 +76,7 @@ public sealed class AlgoMonitoringService(RuleSettings settings) : IMonitoringIn
             var dashboard = ReadModelProjector.Dashboard(rows, _enriched);
             var snapshot = new Snapshot(batch.SessionId, _revision, batch.AsOf, _enriched ? "enriched" : "base",
                 Array.AsReadOnly(rows), Array.AsReadOnly(_details.Values.ToArray()),
-                Array.AsReadOnly(_alerts.Alerts.Select(ReadModelProjector.Alert).ToArray()), dashboard);
+                Array.AsReadOnly(_alertRows.Values.ToArray()), dashboard);
             Volatile.Write(ref _snapshot, snapshot);
             return new DeltaBatch(batch.SessionId, _revision, batch.AsOf, changedRows.AsReadOnly(),
                 Array.Empty<string>(), changedDetails.AsReadOnly(), changedAlerts.AsReadOnly(), dashboard);
@@ -84,6 +86,10 @@ public sealed class AlgoMonitoringService(RuleSettings settings) : IMonitoringIn
     private void ApplyAlert(string id, AlertObservation observation, DateTimeOffset now, List<AlertDto> changed)
     {
         if (_alerts.Observe(id, observation, now) is { } alert)
-            changed.Add(ReadModelProjector.Alert(alert));
+        {
+            var row = ReadModelProjector.Alert(alert);
+            _alertRows[row.AlertId] = row;
+            changed.Add(row);
+        }
     }
 }

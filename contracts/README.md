@@ -1,4 +1,4 @@
-# Monitoring transport contract v1
+# Algo Monitoring transport contract v1
 
 This is an independent synthetic demo. The TypeScript reference is at frontend/src/shared/contracts/monitoring.ts. All quantities are units of an individual instrument, not cross-instrument totals. Prices and currency are explicit; unavailable values are null. All timestamps are ISO 8601 UTC. IDs are stable within a session. A source-generated quantity is not a fill.
 
@@ -11,3 +11,6 @@ A snapshot contains a session ID, monotonically increasing publication revision,
 - SignalR hub /hubs/monitoring, event MonitoringDelta
 
 The independent .NET backend implements these routes. The live adapter checks envelope shape; comprehensive runtime schema validation remains a future hardening task. No order amendment or execution APIs. Technical telemetry is not part of this contract.
+
+## Additive alert field
+AlertDto and the TypeScript Alert contract accept optional clearReason: null for an open alert, Recovered when a healthy measurement clears the condition, or NoLongerApplicable when an observed condition ceases to apply (for example a terminal parent). On the latter, observedValue is the last measured value, not evidence of recovery. A missing or stale input preserves the last alert; it does not clear it. IDs remain stable per session/target/rule; reopening updates openedAt. This is current/latest state, not a durable occurrence history. Acknowledgement and audit history remain deferred.
