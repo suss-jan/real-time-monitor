@@ -23,13 +23,13 @@ export function OrderDetailModal({ id, onClose }: { id: string; onClose: () => v
           <div key={label}><small>{label}</small><strong>{value}</strong></div>)}
       </div>
       <section className="panel"><h3>Expected versus generated</h3><ReleaseChart detail={detail} asOf={asOf} quantity={row.quantity}/></section>
-      <div className="toolbar detail-tabs">{(['WorkOrders','Schedule','Alerts'] as const).map(t => <button key={t} className={tab === t ? 'selected' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
+      <div className="toolbar detail-tabs">{(['WorkOrders','Schedule','Alerts'] as const).map(t => <button key={t} type="button" aria-pressed={tab === t} className={tab === t ? 'selected' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
       <div className="scroll detail-table">
-        {tab === 'WorkOrders' && <table><thead><tr><th>Child ID</th><th>Schedule</th><th>Generated at</th><th>Qty</th><th>Price</th><th>Status</th></tr></thead>
+        {tab === 'WorkOrders' && <table><thead><tr><th scope="col">Child ID</th><th scope="col">Schedule</th><th scope="col">Generated at</th><th scope="col">Qty</th><th scope="col">Price</th><th scope="col">Status</th></tr></thead>
           <tbody>{detail.workOrders.map(w => <tr key={w.workOrderId}><td>{w.workOrderId}</td><td>{w.scheduleId}</td><td>{time(w.generatedAt)}</td><td>{num(w.quantity)}</td><td>{num(w.price)}</td><td><Status value={w.status}/></td></tr>)}</tbody></table>}
-        {tab === 'Schedule' && <table><thead><tr><th>Schedule ID</th><th>Expected time</th><th>Per-point quantity</th></tr></thead>
+        {tab === 'Schedule' && <table><thead><tr><th scope="col">Schedule ID</th><th scope="col">Expected time</th><th scope="col">Per-point quantity</th></tr></thead>
           <tbody>{detail.schedule.map(s => <tr key={s.scheduleId}><td>{s.scheduleId}</td><td>{time(s.expectedAt)}</td><td>{num(s.expectedQuantity)}</td></tr>)}</tbody></table>}
-        {tab === 'Alerts' && <table><thead><tr><th>Rule</th><th>State</th><th>Value</th><th>Threshold</th><th>Changed</th></tr></thead>
+        {tab === 'Alerts' && <table><thead><tr><th scope="col">Rule</th><th scope="col">State</th><th scope="col">Value</th><th scope="col">Threshold</th><th scope="col">Changed</th></tr></thead>
           <tbody>{alerts?.filter(a => a.targetId === id).map(a => <tr key={a.alertId}><td>{a.ruleId}</td><td>{a.state}</td><td>{num(a.observedValue)} {a.unit}</td><td>{num(a.threshold)}</td><td>{time(a.changedAt)}</td></tr>)}</tbody></table>}
       </div>
     </>}
