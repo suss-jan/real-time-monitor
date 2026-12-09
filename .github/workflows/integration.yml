@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['frontend/**', 'backend/**', 'data-generator/**', 'contracts/**', '.github/workflows/integration.yml']
   push:
-    branches: ['feature/live-integration']
+    branches: ['feature/live-integration', 'refactor/algo-monitoring-foundation']
     paths: ['frontend/**', 'backend/**', 'data-generator/**', 'contracts/**', '.github/workflows/integration.yml']
 permissions:
   contents: read

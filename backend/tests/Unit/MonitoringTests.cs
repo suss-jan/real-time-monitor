@@ -58,4 +58,73 @@ public sealed class MonitoringTests
         Assert.Null(engine.GetSnapshot()!.Orders[0].PriceMovePct);
         Assert.Equal("Open", engine.GetSnapshot()!.Alerts[0].State);
     }
+
+    [Theory]
+    [InlineData(500, false)]
+    [InlineData(401, false)]
+    [InlineData(400, true)]
+    [InlineData(0, true)]
+    public void ReleaseThresholdUsesParentQuantity(long generated, bool late)
+    {
+        var engine = new ExecutionMonitoringService(new RuleSettings());
+        var now = Start.AddMinutes(10);
+        WorkOrder[] children = generated == 0 ? [] :
+            [new("DEMO-W", Parent.TargetId, Schedule.ScheduleId, generated, 20m, "New", now)];
+        engine.Apply(Batch(now, [Parent], [Schedule], children));
+        var row = Assert.Single(engine.GetSnapshot()!.Orders);
+        Assert.Equal(late ? "Late" : "On track", row.MonitoringStatus);
+    }
+
+    [Fact]
+    public void ConflictingChildIdentityCannotBeCountedUnderTwoTargets()
+    {
+        var engine = new ExecutionMonitoringService(new RuleSettings());
+        var now = Start.AddMinutes(10);
+        var other = Parent with { TargetId = "DEMO-OTHER" };
+        var child = new WorkOrder("DEMO-W", Parent.TargetId, Schedule.ScheduleId, 200, 20m, "New", now);
+        engine.Apply(Batch(now, [Parent, other], [Schedule], [child]));
+        var before = engine.GetSnapshot();
+        Assert.Throws<InvalidDataException>(() =>
+            engine.Apply(Batch(now, orders: [child with { TargetId = other.TargetId }])));
+        Assert.Same(before, engine.GetSnapshot());
+        engine.Apply(Batch(now));
+        Assert.Equal(200, engine.GetSnapshot()!.Orders.Sum(r => r.GeneratedQuantity));
+    }
+
+    [Fact]
+    public void TerminalTargetClosesExistingAlertRatherThanTreatingItAsMissingData()
+    {
+        var engine = new ExecutionMonitoringService(new RuleSettings());
+        var now = Start.AddMinutes(10);
+        var metadata = new OrderMetadata(Parent.TargetId, "USD", 100m, Start, "Fictional", "DEMO-A",
+            "Agency", "Limit", 100m, Start, Start.AddHours(5), null, null, null, "Working");
+        engine.Apply(Batch(now, [Parent], [Schedule], metadata: [metadata]));
+        var delta = engine.Apply(Batch(now.AddSeconds(1), metadata: [metadata with { ParentStatus = "Cancelled" }]));
+        Assert.Equal("Cleared", Assert.Single(delta.Alerts).State);
+        Assert.Equal(0, Assert.Single(delta.Upserts).OpenAlertCount);
+        Assert.Equal("Not evaluated", Assert.Single(delta.Upserts).MonitoringStatus);
+    }
+
+    [Fact]
+    public void MissingRequiredPriceCannotMakeAnEnrichedTargetOnTrack()
+    {
+        var engine = new ExecutionMonitoringService(new RuleSettings());
+        var now = Start.AddMinutes(10);
+        var metadata = new OrderMetadata(Parent.TargetId, "USD", 100m, Start, "Fictional", "DEMO-A",
+            "Agency", "Limit", 100m, Start, Start.AddHours(5), null, null, null, "Working");
+        var child = new WorkOrder("DEMO-W", Parent.TargetId, Schedule.ScheduleId, 500, 20m, "New", now);
+        engine.Apply(Batch(now, [Parent], [Schedule], [child], [metadata]));
+        Assert.Equal("Not evaluated", Assert.Single(engine.GetSnapshot()!.Orders).MonitoringStatus);
+    }
+
+    [Fact]
+    public void ANewTradingSessionDoesNotCarryPreviousAlertsOrOrders()
+    {
+        var engine = new ExecutionMonitoringService(new RuleSettings());
+        engine.Apply(Batch(Start.AddMinutes(10), [Parent], [Schedule]));
+        var reset = engine.Apply(Batch(Start) with { SessionId = "demo-next" });
+        Assert.Equal(1, reset.Revision);
+        Assert.Empty(engine.GetSnapshot()!.Orders);
+        Assert.Empty(engine.GetSnapshot()!.Alerts);
+    }
 }
