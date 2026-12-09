@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import math
@@ -145,7 +146,7 @@ def main() -> None:
     if args.orders <= 0 or not 0 <= args.start_minutes <= 330 or not math.isfinite(args.speed) or args.speed <= 0:
         parser.error("positive orders/speed and start-minutes between 0 and 330 required")
     events = make_events(args.orders, args.seed, not args.base_only)
-    with create_database(args.db) as conn:
+    with closing(create_database(args.db)) as conn:
         second = args.start_minutes * 60
         cursor = apply_until(conn, events, 0, second)
         print(f"Created independent synthetic database: {args.db}; {cursor} facts visible at {stamp(second)}", flush=True)
@@ -158,7 +159,6 @@ def main() -> None:
                 second = min(stop, initial + int((time.monotonic() - started) * args.speed))
                 cursor = apply_until(conn, events, cursor, second)
             print(f"Simulation finished; {cursor} facts visible", flush=True)
-        conn.close()
 
 
 if __name__ == "__main__":
