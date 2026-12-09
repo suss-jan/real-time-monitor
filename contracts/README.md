@@ -1,0 +1,13 @@
+# Monitoring transport contract v1
+
+This is an independent synthetic demo. The TypeScript reference is at frontend/src/shared/contracts/monitoring.ts. All quantities are units of an individual instrument, not cross-instrument totals. Prices and currency are explicit; unavailable values are null. All timestamps are ISO 8601 UTC. IDs are stable within a session. A source-generated quantity is not a fill.
+
+## Snapshot and changes
+A snapshot contains a session ID, monotonically increasing publication revision, source as-of time, parent summaries, detail records, alert state and dashboard summary. A delta represents one contiguous revision and contains row upserts/removals, detail replacements, alert transitions and a consistent dashboard summary. Snapshot replaces state atomically. Unknown sessions, revision gaps and reconnects require a new snapshot; ignore duplicate or older revisions in the same session. Buffer incoming deltas while fetching the snapshot; cap the buffer. Production detail subscriptions should be scoped to the selected order instead of broadcasting full history. The mock transport includes all details for offline convenience.
+
+## Planned endpoints
+- GET /api/monitoring/snapshot
+- GET /api/monitoring/orders/{targetId}
+- SignalR hub /hubs/monitoring, event MonitoringDelta
+
+These endpoints are planned, not yet implemented. No order amendment or execution APIs. Technical telemetry is not part of this contract.
