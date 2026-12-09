@@ -51,9 +51,10 @@ public sealed class ExecutionMonitoringService(RuleSettings settings) : IMonitor
                 UpdateAlert(id, "price", price.Breach, observed, settings.PriceThresholdPct,
                     batch.AsOf, changedAlerts);
                 var m = state.Metadata;
-                var status = release.Late == true ? "Late" : price.Breach == true ? "At risk" :
-                    release.Late is not null || price.Breach is not null ? "On track" : "Not evaluated";
                 var openCount = CountOpen(id);
+                var status = release.Late == true ? "Late" : price.Breach == true ? "At risk" :
+                    openCount > 0 ? "Not evaluated" :
+                    release.Late is not null || price.Breach is not null ? "On track" : "Not evaluated";
                 var row = new TargetSummary(id, parent.Symbol, parent.Market, m?.Currency ?? "Unknown",
                     parent.Strategy, parent.Side, parent.Quantity, parent.CreatedAt, m?.StartAt, m?.EndAt,
                     m?.Client, m?.Account, m?.FlowType, m?.OrderType, m?.LimitPrice,

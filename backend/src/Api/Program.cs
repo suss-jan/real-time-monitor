@@ -50,4 +50,4 @@ app.MapHub<MonitoringHub>("/hubs/monitoring");
 app.MapGet("/health/ready", (MonitorTelemetry t) => t.IsReady ? Results.Ok() : Results.StatusCode(503));
 app.Run();
 
-public partial class Program;
+public partial class Program { }

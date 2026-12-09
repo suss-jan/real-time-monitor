@@ -14,7 +14,7 @@ Use an absolute database path (PowerShell: `"$PWD/demo.db"`). The API connects w
 
 ## Scope
 - Four project layers: Domain, Application, Infrastructure, API.
-- Source cursor with overlap + periodic full reconciliation. The simulator has a generated-time index and UTC timestamps. Schedules and metadata are snapshots in this version; optimize their retrieval after measuring.
+- Source cursor with overlap + periodic full reconciliation. The simulator has a generated-time index and UTC timestamps. Schedules and metadata refresh on initial load, new targets or reconciliation. The committed synthetic source clock is the query horizon; this is not a general assumption about other databases.
 - Single writer; cached parent and detail projections; source-clock evaluation of schedule boundaries; instrument-target relationship index.
 - Gross generated quantity is a proxy. No actual fills, parent changes, order lifecycle events, production connectivity or execution APIs.
 - SignalR sends contiguous revisions and heartbeats. Full snapshots are consistent at each revision. Alert and row updates are emitted together. Detail history is broadcast in this demo, not scoped yet.

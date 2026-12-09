@@ -5,7 +5,7 @@ using Monitoring.Domain.Entities;
 namespace Monitoring.Infrastructure.Adapters.Inbound;
 
 public sealed record SourceCursor(string? SessionId, DateTimeOffset? TargetTime,
-    DateTimeOffset? WorkOrderTime, DateTimeOffset? PriceTime);
+    DateTimeOffset? WorkOrderTime, DateTimeOffset? PriceTime, DateTimeOffset? LastAsOf = null);
 public sealed record SourceRead(SourceBatch Batch, SourceCursor NextCursor);
 
 /// <summary>Read-only adapter for the independent simulator v2 schema.</summary>
@@ -41,39 +41,42 @@ public sealed class SqliteSource : IDisposable
             SELECT target_id, symbol, exchange, algo, side, qty, created_at
             FROM target WHERE created_at >= $from ORDER BY created_at, target_id
             """, r => new ParentOrder(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3),
-                r.GetString(4), r.GetInt64(5), Parse(r.GetString(6))), LowerBound(full ? null : cursor.TargetTime));
+                r.GetString(4), r.GetInt64(5), Parse(r.GetString(6))), LowerBound(full ? null : (cursor.LastAsOf ?? cursor.TargetTime)));
 
         // Expected time is an effective time, not an insertion cursor. The simulator
         // inserts complete schedules alongside parents; reconcile metadata/schedules periodically.
-        var schedules = ReadRows(tx, """
+        var refreshStatic = full || targets.Count > 0;
+        var schedules = refreshStatic ? ReadRows(tx, """
             SELECT schedule_id, target_id, expected_at, expected_qty FROM expected_schedule
-            """, r => new SchedulePoint(r.GetString(0), r.GetString(1), Parse(r.GetString(2)), r.GetInt64(3)));
-        var metadata = ReadRows(tx, """
+            """, r => new SchedulePoint(r.GetString(0), r.GetString(1), Parse(r.GetString(2)), r.GetInt64(3))) : new List<SchedulePoint>();
+        var metadata = refreshStatic ? ReadRows(tx, """
             SELECT target_id, currency, reference_price, reference_at, client, account, flow_type,
                    order_type, limit_price, start_at, end_at, min_participation_pct,
                    max_participation_pct, target_participation_pct, parent_status FROM target_metadata
             """, r => new OrderMetadata(r.GetString(0), r.GetString(1), r.GetDecimal(2),
                 Parse(r.GetString(3)), r.GetString(4), r.GetString(5), r.GetString(6), r.GetString(7),
                 r.IsDBNull(8) ? null : r.GetDecimal(8), Parse(r.GetString(9)), Parse(r.GetString(10)),
-                NullableDouble(r, 11), NullableDouble(r, 12), NullableDouble(r, 13), r.GetString(14)));
+                NullableDouble(r, 11), NullableDouble(r, 12), NullableDouble(r, 13), r.GetString(14))) : new List<OrderMetadata>();
 
         var orders = ReadRows(tx, """
             SELECT workorder_id, target_id, schedule_id, quantity, price, status, generated_at
             FROM work_order WHERE generated_at >= $from ORDER BY generated_at, workorder_id
             """, r => new WorkOrder(r.GetString(0), r.GetString(1), r.GetString(2), r.GetInt64(3),
-                r.GetDecimal(4), r.GetString(5), Parse(r.GetString(6))), LowerBound(full ? null : cursor.WorkOrderTime));
+                r.GetDecimal(4), r.GetString(5), Parse(r.GetString(6))), LowerBound(full ? null : (cursor.LastAsOf ?? cursor.WorkOrderTime)));
         var quotes = ReadRows(tx, """
             SELECT price_id, symbol, exchange, currency, observed_at, price
             FROM market_price WHERE observed_at >= $from ORDER BY observed_at, price_id
             """, r => new MarketQuote(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3),
-                Parse(r.GetString(4)), r.GetDecimal(5)), LowerBound(full ? null : cursor.PriceTime));
+                Parse(r.GetString(4)), r.GetDecimal(5)), LowerBound(full ? null : (cursor.LastAsOf ?? cursor.PriceTime)));
         tx.Commit();
 
-        // Return a candidate cursor. The worker only adopts it after applying the batch.
+        // The simulator commits its visibility clock with its data. Advance the query horizon
+        // only after application succeeds; overlap and reconciliation recover late facts.
+        // Keep observed-time maxima for diagnostics, not as the idle query horizon.
         var next = new SourceCursor(clock.Session,
             Max(reset ? null : cursor.TargetTime, targets.Select(t => t.CreatedAt)),
             Max(reset ? null : cursor.WorkOrderTime, orders.Select(w => w.GeneratedAt)),
-            Max(reset ? null : cursor.PriceTime, quotes.Select(q => q.ObservedAt)));
+            Max(reset ? null : cursor.PriceTime, quotes.Select(q => q.ObservedAt)), clock.AsOf);
         return new(new SourceBatch(clock.Session, clock.AsOf, targets, schedules, orders, metadata, quotes), next);
     }
 
