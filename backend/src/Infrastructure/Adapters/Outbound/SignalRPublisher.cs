@@ -1,9 +1,8 @@
 using Microsoft.AspNetCore.SignalR;
-using Monitoring.Api.Hubs;
 using Monitoring.Application.DTOs;
 using Monitoring.Application.Interfaces.Outbound;
 
-namespace Monitoring.Api.Adapters.Outbound;
+namespace Monitoring.Infrastructure.Adapters.Outbound;
 
 public sealed class SignalRPublisher(IHubContext<MonitoringHub> hub) : IUpdatePublisher
 {

@@ -1,6 +1,6 @@
-using Monitoring.Api.Adapters.Outbound;
 using Monitoring.Api.Configuration;
-using Monitoring.Api.Hubs;
+using Monitoring.Infrastructure.Adapters.Outbound;
+using Microsoft.Extensions.Options;
 using Monitoring.Api.Telemetry;
 using Monitoring.Api.Workers;
 using Monitoring.Application.Interfaces.Inbound;
@@ -22,7 +22,15 @@ if (!double.IsFinite(ruleSettings.ReleaseThresholdPp) || ruleSettings.ReleaseThr
     !double.IsFinite(ruleSettings.PriceThresholdPct) || ruleSettings.PriceThresholdPct <= 0 ||
     ruleSettings.QuoteMaxAgeSeconds <= 0) throw new InvalidOperationException("Invalid demo rule settings.");
 builder.Services.AddSingleton(ruleSettings);
-builder.Services.AddSingleton<IMonitoringEngine, ExecutionMonitoringService>();
+builder.Services.AddSingleton<AlgoMonitoringService>();
+builder.Services.AddSingleton<IMonitoringIngestion>(sp => sp.GetRequiredService<AlgoMonitoringService>());
+builder.Services.AddSingleton<IMonitoringQueries>(sp => sp.GetRequiredService<AlgoMonitoringService>());
+builder.Services.AddSingleton<ISourceReader>(sp =>
+{
+    var options = sp.GetRequiredService<IOptions<IngestionOptions>>().Value;
+    return new SqliteSource(options.DatabasePath, TimeSpan.FromSeconds(options.LookbackSourceSeconds),
+        options.CommandTimeoutSeconds);
+});
 builder.Services.AddSingleton<IUpdatePublisher, SignalRPublisher>();
 builder.Services.AddSingleton<MonitorTelemetry>();
 builder.Services.AddHostedService<IngestionWorker>();
@@ -31,7 +39,7 @@ builder.Services.AddSignalR();
 builder.Services.AddProblemDetails();
 
 var useOtlp = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
-builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService("independent-order-monitor"))
+builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService("independent-algo-monitoring"))
     .WithMetrics(m =>
     {
         m.AddMeter(MonitorTelemetry.Name).AddAspNetCoreInstrumentation();

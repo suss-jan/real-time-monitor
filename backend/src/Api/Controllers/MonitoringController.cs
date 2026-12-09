@@ -7,7 +7,7 @@ namespace Monitoring.Api.Controllers;
 
 [ApiController]
 [Route("api/monitoring")]
-public sealed class MonitoringController(IMonitoringEngine engine, MonitorTelemetry telemetry) : ControllerBase
+public sealed class MonitoringController(IMonitoringQueries engine, MonitorTelemetry telemetry) : ControllerBase
 {
     [HttpGet("snapshot")]
     [ProducesResponseType<Snapshot>(StatusCodes.Status200OK)]

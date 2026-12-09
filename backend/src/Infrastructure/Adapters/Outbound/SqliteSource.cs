@@ -1,35 +1,49 @@
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Monitoring.Domain.Entities;
+using Monitoring.Application.Interfaces.Outbound;
 
-namespace Monitoring.Infrastructure.Adapters.Inbound;
-
-public sealed record SourceCursor(string? SessionId, DateTimeOffset? TargetTime,
-    DateTimeOffset? WorkOrderTime, DateTimeOffset? PriceTime, DateTimeOffset? LastAsOf = null);
-public sealed record SourceRead(SourceBatch Batch, SourceCursor NextCursor);
+namespace Monitoring.Infrastructure.Adapters.Outbound;
 
 /// <summary>Read-only adapter for the independent simulator v2 schema.</summary>
-public sealed class SqliteSource : IDisposable
+public sealed class SqliteSource : ISourceReader, IDisposable
 {
-    private readonly SqliteConnection _connection;
+    private readonly string _connectionString;
+    private SqliteConnection? _connection;
     private readonly TimeSpan _overlap;
 
     public SqliteSource(string databasePath, TimeSpan overlap, int timeoutSeconds = 1)
     {
         if (overlap < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(overlap));
         _overlap = overlap;
-        _connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        _connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = databasePath, Mode = SqliteOpenMode.ReadOnly, DefaultTimeout = timeoutSeconds,
             Pooling = false,
-        }.ToString());
-        try { _connection.Open(); }
-        catch { _connection.Dispose(); throw; }
+        }.ToString();
     }
 
     public SourceRead Read(SourceCursor cursor, bool reconcile = false)
     {
-        using var tx = _connection.BeginTransaction(deferred: true);
+        try
+        {
+            if (_connection is null)
+            {
+                _connection = new SqliteConnection(_connectionString);
+                _connection.Open();
+            }
+            return ReadCore(cursor, reconcile);
+        }
+        catch (SqliteException ex)
+        {
+            Dispose();
+            throw new SourceUnavailableException("SQLite source could not be read.", ex);
+        }
+    }
+
+    private SourceRead ReadCore(SourceCursor cursor, bool reconcile)
+    {
+        using var tx = _connection!.BeginTransaction(deferred: true);
         var clocks = ReadRows(tx, "SELECT session_id, as_of FROM source_clock",
             r => (Session: r.GetString(0), AsOf: Parse(r.GetString(1))));
         if (clocks.Count != 1) throw new InvalidDataException("Expected one simulated session clock.");
@@ -82,7 +96,7 @@ public sealed class SqliteSource : IDisposable
 
     private List<T> ReadRows<T>(SqliteTransaction tx, string sql, Func<SqliteDataReader, T> map, string? from = null)
     {
-        using var command = _connection.CreateCommand();
+        using var command = _connection!.CreateCommand();
         command.Transaction = tx;
         command.CommandText = sql;
         if (from is not null) command.Parameters.AddWithValue("$from", from);
@@ -104,5 +118,9 @@ public sealed class SqliteSource : IDisposable
         return old;
     }
 
-    public void Dispose() => _connection.Dispose();
+    public void Dispose()
+    {
+        _connection?.Dispose();
+        _connection = null;
+    }
 }

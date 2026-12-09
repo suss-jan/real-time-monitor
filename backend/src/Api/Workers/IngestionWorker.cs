@@ -1,15 +1,13 @@
 using System.Diagnostics;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Options;
 using Monitoring.Api.Configuration;
 using Monitoring.Api.Telemetry;
 using Monitoring.Application.Interfaces.Inbound;
 using Monitoring.Application.Interfaces.Outbound;
-using Monitoring.Infrastructure.Adapters.Inbound;
 
 namespace Monitoring.Api.Workers;
 
-public sealed class IngestionWorker(IMonitoringEngine engine, IUpdatePublisher publisher,
+public sealed class IngestionWorker(IMonitoringIngestion engine, ISourceReader source, IUpdatePublisher publisher,
     IOptions<IngestionOptions> options, MonitorTelemetry telemetry,
     ILogger<IngestionWorker> logger) : BackgroundService
 {
@@ -19,7 +17,6 @@ public sealed class IngestionWorker(IMonitoringEngine engine, IUpdatePublisher p
         var settings = options.Value;
         var cursor = new SourceCursor(null, null, null, null);
         var lastFull = 0L;
-        SqliteSource? source = null;
         try
         {
             while (!stoppingToken.IsCancellationRequested)
@@ -27,8 +24,6 @@ public sealed class IngestionWorker(IMonitoringEngine engine, IUpdatePublisher p
                 try
                 {
                     using var activity = telemetry.Activities.StartActivity("monitor.poll");
-                    source ??= new SqliteSource(settings.DatabasePath,
-                        TimeSpan.FromSeconds(settings.LookbackSourceSeconds), settings.CommandTimeoutSeconds);
                     var reconcile = lastFull == 0 ||
                         Stopwatch.GetElapsedTime(lastFull) >= TimeSpan.FromSeconds(settings.ReconciliationIntervalSeconds);
                     var started = Stopwatch.GetTimestamp();
@@ -57,17 +52,21 @@ public sealed class IngestionWorker(IMonitoringEngine engine, IUpdatePublisher p
                     }
                     finally { telemetry.PublishDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds); }
                 }
-                catch (SqliteException ex)
+                catch (SourceUnavailableException ex)
                 {
                     telemetry.Failures.Add(1);
                     logger.LogWarning(ex, "Source poll failed; retaining the last consistent snapshot.");
-                    source?.Dispose(); source = null;
+                    await Task.Delay(500, stoppingToken);
+                }
+                catch (InvalidDataException ex)
+                {
+                    telemetry.Failures.Add(1);
+                    logger.LogWarning(ex, "Source batch rejected; retaining the last snapshot and cursor.");
                     await Task.Delay(500, stoppingToken);
                 }
                 await Task.Delay(settings.PollIntervalMs, stoppingToken);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
-        finally { source?.Dispose(); }
     }
 }

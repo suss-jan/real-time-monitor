@@ -18,7 +18,7 @@ public sealed class MonitoringTests
     [Fact]
     public void TimeAdvanceOpensLateAlertWithoutNewOrders()
     {
-        var engine = new ExecutionMonitoringService(new RuleSettings());
+        var engine = new AlgoMonitoringService(new RuleSettings());
         engine.Apply(Batch(Start, [Parent], [Schedule]));
         var delta = engine.Apply(Batch(Start.AddMinutes(10)));
         Assert.Single(delta.Upserts);
@@ -29,7 +29,7 @@ public sealed class MonitoringTests
     [Fact]
     public void DuplicateChildrenDoNotDoubleCountAndRecoveryClearsAlert()
     {
-        var engine = new ExecutionMonitoringService(new RuleSettings());
+        var engine = new AlgoMonitoringService(new RuleSettings());
         var now = Start.AddMinutes(10);
         engine.Apply(Batch(now, [Parent], [Schedule]));
         var child = new WorkOrder("DEMO-W", Parent.TargetId, Schedule.ScheduleId, 500, 20m, "New", now);
@@ -45,7 +45,7 @@ public sealed class MonitoringTests
     [Fact]
     public void OlderQuoteDoesNotOverwriteNewerPriceAndStaleQuoteIsUnavailable()
     {
-        var engine = new ExecutionMonitoringService(new RuleSettings());
+        var engine = new AlgoMonitoringService(new RuleSettings());
         var now = Start.AddMinutes(10);
         var metadata = new OrderMetadata(Parent.TargetId, "USD", 100m, Start, "Fictional", "DEMO-A",
             "Agency", "Limit", 100m, Start, Start.AddHours(5), null, null, null, "Working");
@@ -66,7 +66,7 @@ public sealed class MonitoringTests
     [InlineData(0, true)]
     public void ReleaseThresholdUsesParentQuantity(long generated, bool late)
     {
-        var engine = new ExecutionMonitoringService(new RuleSettings());
+        var engine = new AlgoMonitoringService(new RuleSettings());
         var now = Start.AddMinutes(10);
         WorkOrder[] children = generated == 0 ? [] :
             [new("DEMO-W", Parent.TargetId, Schedule.ScheduleId, generated, 20m, "New", now)];
@@ -78,7 +78,7 @@ public sealed class MonitoringTests
     [Fact]
     public void ConflictingChildIdentityCannotBeCountedUnderTwoTargets()
     {
-        var engine = new ExecutionMonitoringService(new RuleSettings());
+        var engine = new AlgoMonitoringService(new RuleSettings());
         var now = Start.AddMinutes(10);
         var other = Parent with { TargetId = "DEMO-OTHER" };
         var child = new WorkOrder("DEMO-W", Parent.TargetId, Schedule.ScheduleId, 200, 20m, "New", now);
@@ -94,13 +94,15 @@ public sealed class MonitoringTests
     [Fact]
     public void TerminalTargetClosesExistingAlertRatherThanTreatingItAsMissingData()
     {
-        var engine = new ExecutionMonitoringService(new RuleSettings());
+        var engine = new AlgoMonitoringService(new RuleSettings());
         var now = Start.AddMinutes(10);
         var metadata = new OrderMetadata(Parent.TargetId, "USD", 100m, Start, "Fictional", "DEMO-A",
             "Agency", "Limit", 100m, Start, Start.AddHours(5), null, null, null, "Working");
         engine.Apply(Batch(now, [Parent], [Schedule], metadata: [metadata]));
         var delta = engine.Apply(Batch(now.AddSeconds(1), metadata: [metadata with { ParentStatus = "Cancelled" }]));
-        Assert.Equal("Cleared", Assert.Single(delta.Alerts).State);
+        var cleared = Assert.Single(delta.Alerts);
+        Assert.Equal("Cleared", cleared.State);
+        Assert.Equal("NoLongerApplicable", cleared.ClearReason);
         Assert.Equal(0, Assert.Single(delta.Upserts).OpenAlertCount);
         Assert.Equal("Not evaluated", Assert.Single(delta.Upserts).MonitoringStatus);
     }
@@ -108,7 +110,7 @@ public sealed class MonitoringTests
     [Fact]
     public void MissingRequiredPriceCannotMakeAnEnrichedTargetOnTrack()
     {
-        var engine = new ExecutionMonitoringService(new RuleSettings());
+        var engine = new AlgoMonitoringService(new RuleSettings());
         var now = Start.AddMinutes(10);
         var metadata = new OrderMetadata(Parent.TargetId, "USD", 100m, Start, "Fictional", "DEMO-A",
             "Agency", "Limit", 100m, Start, Start.AddHours(5), null, null, null, "Working");
@@ -120,7 +122,7 @@ public sealed class MonitoringTests
     [Fact]
     public void ANewTradingSessionDoesNotCarryPreviousAlertsOrOrders()
     {
-        var engine = new ExecutionMonitoringService(new RuleSettings());
+        var engine = new AlgoMonitoringService(new RuleSettings());
         engine.Apply(Batch(Start.AddMinutes(10), [Parent], [Schedule]));
         var reset = engine.Apply(Batch(Start) with { SessionId = "demo-next" });
         Assert.Equal(1, reset.Revision);

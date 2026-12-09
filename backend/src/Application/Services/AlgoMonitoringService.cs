@@ -7,7 +7,7 @@ using Monitoring.Domain.Monitoring;
 namespace Monitoring.Application.Services;
 
 /// <summary>Coordinates one session writer, alert evaluation and consistent read models.</summary>
-public sealed class ExecutionMonitoringService(RuleSettings settings) : IMonitoringEngine
+public sealed class AlgoMonitoringService(RuleSettings settings) : IMonitoringIngestion, IMonitoringQueries
 {
     private readonly object _gate = new();
     private MonitoringState _state = new();

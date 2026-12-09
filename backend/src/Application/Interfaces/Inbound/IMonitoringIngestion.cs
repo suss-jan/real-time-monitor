@@ -3,8 +3,7 @@ using Monitoring.Domain.Entities;
 
 namespace Monitoring.Application.Interfaces.Inbound;
 
-public interface IMonitoringEngine
+public interface IMonitoringIngestion
 {
     DeltaBatch Apply(SourceBatch batch);
-    Snapshot? GetSnapshot();
 }

@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.SignalR;
 
-namespace Monitoring.Api.Hubs;
+namespace Monitoring.Infrastructure.Adapters.Outbound;
 
 public sealed class MonitoringHub : Hub { }

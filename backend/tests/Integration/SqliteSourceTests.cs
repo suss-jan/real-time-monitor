@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
-using Monitoring.Infrastructure.Adapters.Inbound;
+using Monitoring.Infrastructure.Adapters.Outbound;
+using Monitoring.Application.Interfaces.Outbound;
 using Xunit;
 
 namespace Monitoring.IntegrationTests;
