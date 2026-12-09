@@ -21,7 +21,7 @@ export function App() {
   }, [playing]);
 
   return <TradingLayout demo={demoTransport !== null} dark={dark} onTheme={() => setDark(v => !v)} playing={playing}
-    onPlay={() => setPlaying(v => !v)} onNext={() => transport.advance()}
+    onPlay={() => setPlaying(v => !v)} onNext={() => demoTransport?.advance()}
     onCoverage={v => { setSelected(null); demoTransport?.setCoverage(v); }} onResync={() => { void monitoringStore.resync(); }}>
     <Routes>
       <Route path="/" element={<DashboardPage onOpen={setSelected}/>} />

@@ -22,7 +22,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: dotnet test backend/ExecutionMonitoring.slnx -c Release
+      - run: dotnet build backend/ExecutionMonitoring.slnx -c Release
+      - run: dotnet test backend/ExecutionMonitoring.slnx --no-build -c Release
       - run: python -m unittest discover -s data-generator -v
       - run: npm install --no-audit --no-fund && npm run typecheck && npm run lint && npm test && npm run build
         working-directory: frontend
