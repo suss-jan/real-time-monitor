@@ -5,7 +5,7 @@ namespace Monitoring.Api.Telemetry;
 
 public sealed class MonitorTelemetry : IDisposable
 {
-    public const string Name = "Independent.OrderMonitor";
+    public const string Name = "Independent.AlgoMonitoring";
     private readonly Meter _meter = new(Name);
     public ActivitySource Activities { get; } = new(Name);
     public Histogram<double> PollDuration { get; }

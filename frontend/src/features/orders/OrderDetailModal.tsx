@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMonitoring } from '../../stores/useMonitoring';
 import { Modal } from '../../shared/ui/Modal';
 import { Status } from '../../shared/ui/Status';
-import { num, pct, time } from '../../shared/ui/format';
+import { num, pct, time, clearReasonLabel } from '../../shared/ui/format';
 import { ReleaseChart } from './ReleaseChart';
 
 export function OrderDetailModal({ id, onClose }: { id: string; onClose: () => void }) {
@@ -29,8 +29,8 @@ export function OrderDetailModal({ id, onClose }: { id: string; onClose: () => v
           <tbody>{detail.workOrders.map(w => <tr key={w.workOrderId}><td>{w.workOrderId}</td><td>{w.scheduleId}</td><td>{time(w.generatedAt)}</td><td>{num(w.quantity)}</td><td>{num(w.price)}</td><td><Status value={w.status}/></td></tr>)}</tbody></table>}
         {tab === 'Schedule' && <table><thead><tr><th scope="col">Schedule ID</th><th scope="col">Expected time</th><th scope="col">Per-point quantity</th></tr></thead>
           <tbody>{detail.schedule.map(s => <tr key={s.scheduleId}><td>{s.scheduleId}</td><td>{time(s.expectedAt)}</td><td>{num(s.expectedQuantity)}</td></tr>)}</tbody></table>}
-        {tab === 'Alerts' && <table><thead><tr><th scope="col">Rule</th><th scope="col">State</th><th scope="col">Value</th><th scope="col">Threshold</th><th scope="col">Changed</th></tr></thead>
-          <tbody>{alerts?.filter(a => a.targetId === id).map(a => <tr key={a.alertId}><td>{a.ruleId}</td><td>{a.state}</td><td>{num(a.observedValue)} {a.unit}</td><td>{num(a.threshold)}</td><td>{time(a.changedAt)}</td></tr>)}</tbody></table>}
+        {tab === 'Alerts' && <table><thead><tr><th scope="col">Rule</th><th scope="col">State</th><th scope="col">Clear reason</th><th scope="col">Value</th><th scope="col">Threshold</th><th scope="col">Changed</th></tr></thead>
+          <tbody>{alerts?.filter(a => a.targetId === id).map(a => <tr key={a.alertId}><td>{a.ruleId === 'release' ? 'Release shortfall' : 'Reference price movement'}</td><td>{a.state}</td><td>{clearReasonLabel(a.clearReason)}</td><td>{num(a.observedValue)} {a.unit}</td><td>{num(a.threshold)}</td><td>{time(a.changedAt)}</td></tr>)}</tbody></table>}
       </div>
     </>}
   </Modal>;

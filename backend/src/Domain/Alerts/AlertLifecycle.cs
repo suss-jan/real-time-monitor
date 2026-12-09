@@ -12,7 +12,12 @@ public sealed record MonitoringAlert(string TargetId, AlertRule Rule, AlertState
     double ObservedValue, double Threshold, DateTimeOffset OpenedAt, DateTimeOffset ChangedAt,
     AlertClearReason? ClearReason)
 {
-    public string RuleKey => Rule == AlertRule.Release ? "release" : "price";
+    public string RuleKey => Rule switch
+    {
+        AlertRule.Release => "release",
+        AlertRule.Price => "price",
+        _ => throw new ArgumentOutOfRangeException(nameof(Rule)),
+    };
     public string AlertId => TargetId + ":" + RuleKey;
 }
 

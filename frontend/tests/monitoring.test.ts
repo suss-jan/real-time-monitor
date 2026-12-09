@@ -66,3 +66,19 @@ describe('monitoring store', () => {
     store.stop();
   });
 });
+
+describe('demo alert lifecycle', () => {
+  it('clears and reopens the same alert identity when the rule changes', async () => {
+    const transport = new MockTransport();
+    const first = (await transport.getSnapshot()).alerts.find(a => a.ruleId === 'release' && a.state === 'Open')!;
+    expect(first).toBeDefined();
+    transport.setSettings({ releaseThresholdPp: 100, priceThresholdPct: 2, priceMode: 'absolute' });
+    const cleared = (await transport.getSnapshot()).alerts.find(a => a.alertId === first.alertId);
+    expect(cleared?.state).toBe('Cleared');
+    expect(cleared?.clearReason).toBe('Recovered');
+    transport.setSettings({ releaseThresholdPp: 10, priceThresholdPct: 2, priceMode: 'absolute' });
+    const reopened = (await transport.getSnapshot()).alerts.find(a => a.alertId === first.alertId);
+    expect(reopened?.state).toBe('Open');
+    expect(reopened?.clearReason).toBeNull();
+  });
+});

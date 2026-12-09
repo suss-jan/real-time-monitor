@@ -12,4 +12,4 @@ public interface ISourceReader
     SourceRead Read(SourceCursor cursor, bool reconcile = false);
 }
 
-public sealed class SourceUnavailableException(string message, Exception inner) : IOException(message, inner);
+public sealed class SourceUnavailableException(string message, Exception inner) : IOException(message, inner) { }

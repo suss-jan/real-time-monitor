@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('dashboard, pinned order grid, drill-down and alert navigation', async ({page}) => {
   await page.goto('/');
+  await expect(page.getByRole('heading', {name:/Algo Monitoring/})).toBeVisible();
   await expect(page.getByRole('heading', {name:'Order coverage overview'})).toBeVisible();
   await page.getByRole('link', {name:'Orders', exact:true}).click();
   await page.getByRole('textbox', {name:'Search orders'}).fill('T-1000');
@@ -27,4 +28,12 @@ test('enrichment and simulated updates', async ({page}) => {
   await expect(page.getByText('12:02:00 UTC',{exact:false})).toBeVisible();
   await page.getByRole('button',{name:'Dark mode'}).click();
   await expect(page.getByRole('button',{name:'Light mode'})).toBeVisible();
+});
+
+test('alerts show an explicit recovery reason', async ({page}) => {
+  await page.goto('/alerts');
+  await expect(page.getByRole('heading', {name:'Alerts',exact:true})).toBeVisible();
+  await page.getByRole('spinbutton', {name:'Release tolerance'}).fill('100');
+  await page.getByRole('combobox', {name:'Alert state'}).selectOption('Cleared');
+  await expect(page.getByText('Recovered', {exact:true}).first()).toBeVisible();
 });

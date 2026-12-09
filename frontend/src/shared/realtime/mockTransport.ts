@@ -111,10 +111,11 @@ export class MockTransport implements MonitoringTransport {
           unit: rule === 'release' ? 'pp' : '%',
           openedAt: open && old?.state !== 'Open' ? now : old?.openedAt ?? now,
           changedAt: now,
+          clearReason: open ? null : 'Recovered',
         });
       }
       return {
-        targetId: o.id, symbol: o.symbol, market: o.market, currency: 'USD',
+        targetId: o.id, symbol: o.symbol, market: o.market, currency: enriched ? 'USD' : 'Unknown',
         strategy: o.strategy, side: o.side, quantity: o.size, createdAt: at(0),
         startAt: enriched ? at(0) : null, endAt: enriched ? at(300) : null,
         client: enriched ? 'Fictional client ' + (i % 6 + 1) : null,
@@ -127,7 +128,7 @@ export class MockTransport implements MonitoringTransport {
         childCount: o.detail.workOrders.length, referencePrice: enriched ? o.reference : null,
         marketPrice: enriched ? o.price : null, priceMovePct: move, adverseMovePct: adverse,
         totalNotionalUsd: enriched ? o.size * o.price : null,
-        monitoringStatus: late ? 'Late' : risk ? 'At risk' : expected > 0 ? 'On track' : 'Not evaluated',
+        monitoringStatus: late ? 'Late' : risk ? 'At risk' : expected > 0 || move !== null ? 'On track' : 'Not evaluated',
         openAlertCount: Number(late) + Number(risk),
       };
     });

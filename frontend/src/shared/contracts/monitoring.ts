@@ -2,7 +2,7 @@
 export type Coverage = 'base' | 'enriched';
 export type Side = 'Buy' | 'Sell';
 export type MonitoringStatus = 'Late' | 'At risk' | 'On track' | 'Not evaluated';
-export type ParentStatus = 'Working' | 'Filled' | 'Cancelled' | 'Rejected';
+export type ParentStatus = 'Working' | 'Filled' | 'Cancelled' | 'Rejected' | 'Expired';
 export type ChildStatus = 'New' | 'Partially Filled' | 'Filled' | 'Cancelled' | 'Rejected';
 export interface TargetSummary {
   targetId: string;
@@ -55,6 +55,7 @@ export interface TargetDetail {
   schedule: SchedulePoint[];
 }
 export type RuleId = 'release' | 'price';
+export type AlertClearReason = 'Recovered' | 'NoLongerApplicable';
 export interface Alert {
   alertId: string;
   targetId: string;
@@ -66,6 +67,7 @@ export interface Alert {
   unit: 'pp' | '%';
   openedAt: string;
   changedAt: string;
+  clearReason?: AlertClearReason | null;
 }
 export interface GroupSummary {
   name: string;

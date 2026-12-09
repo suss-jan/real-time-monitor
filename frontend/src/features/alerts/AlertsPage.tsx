@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { DemoSettings } from '../../shared/contracts/monitoring';
 import { useMonitoring } from '../../stores/useMonitoring';
-import { num, time } from '../../shared/ui/format';
+import { num, time, clearReasonLabel } from '../../shared/ui/format';
 import { Status } from '../../shared/ui/Status';
 
 export function AlertsPage({ demo, onOpen, settings, onSettings }: {
@@ -24,10 +24,10 @@ export function AlertsPage({ demo, onOpen, settings, onSettings }: {
         <option value="absolute">Absolute movement</option><option value="adverse">Adverse only</option>
       </select></>}
     </div>
-    <section className="panel scroll"><table><thead><tr><th>Order ID</th><th>Rule</th><th>Severity</th><th>Observed</th><th>Threshold</th><th>State</th><th>Opened</th><th>Changed</th></tr></thead>
+    <section className="panel scroll"><table><thead><tr><th>Order ID</th><th>Rule</th><th>Severity</th><th>Observed</th><th>Threshold</th><th>State</th><th>Clear reason</th><th>Opened</th><th>Changed</th></tr></thead>
       <tbody>{rows.map(a => <tr key={a.alertId}><td><button className="text-button" onClick={() => onOpen(a.targetId)}>{a.targetId}</button></td>
         <td>{a.ruleId === 'release' ? 'Release shortfall' : 'Reference price movement'}</td><td><Status value={a.severity}/></td>
-        <td>{num(a.observedValue)} {a.unit}</td><td>{num(a.threshold)} {a.unit}</td><td>{a.state}</td><td>{time(a.openedAt)}</td><td>{time(a.changedAt)}</td></tr>)}</tbody>
+        <td>{num(a.observedValue)} {a.unit}</td><td>{num(a.threshold)} {a.unit}</td><td>{a.state}</td><td>{clearReasonLabel(a.clearReason)}</td><td>{time(a.openedAt)}</td><td>{time(a.changedAt)}</td></tr>)}</tbody>
       </table>{rows.length === 0 && <p className="empty">No matching alerts</p>}</section>
     <p className="muted coverage">{demo ? 'Demo settings only.' : 'Rule settings are read-only here; configured in the backend.'} No production trading or alert acknowledgement actions.</p>
   </>;

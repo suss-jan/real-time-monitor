@@ -15,7 +15,7 @@ export function TradingLayout({ children, demo, dark, onTheme, playing, onPlay, 
   return <div className={dark ? 'app dark' : 'app'}>
     <header className="header">
       <div className="between">
-        <div><h1>Order Monitor <span className="demo-label">{demo ? 'SYNTHETIC DEMO' : 'SYNTHETIC LIVE'}</span></h1><small>Simulated session · {time(asOf)} UTC</small></div>
+        <div><h1>Algo Monitoring <span className="demo-label">{demo ? 'SYNTHETIC DEMO' : 'SYNTHETIC LIVE'}</span></h1><small>Simulated session · {time(asOf)} UTC</small></div>
         <div className="toolbar">
           <span role="status" className={'feed ' + feed}>● {feed === 'live' ? demo ? playing ? 'Demo running' : 'Demo paused' : 'Live source' : feed}</span>
           {feed === 'stale' && <button onClick={onResync}>Resync</button>}
