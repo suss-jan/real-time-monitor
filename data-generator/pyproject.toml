@@ -1,0 +1,8 @@
+[project]
+name = "fictional-order-source"
+version = "0.2.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.uv]
+package = false

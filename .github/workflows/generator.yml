@@ -1,0 +1,22 @@
+name: Synthetic generator checks
+on:
+  pull_request:
+    paths: ['data-generator/**', '.github/workflows/generator.yml']
+  push:
+    branches: ['feature/data-generator-v2']
+    paths: ['data-generator/**', '.github/workflows/generator.yml']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: data-generator
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+      - run: python generator.py --db "${{ runner.temp }}/fictional-demo.db" --orders 24
