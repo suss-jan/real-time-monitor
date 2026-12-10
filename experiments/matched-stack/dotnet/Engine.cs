@@ -2,6 +2,8 @@ using Microsoft.Data.Sqlite;
 
 record Parent(string Id,long Qty);
 record Fact(string Id,string ParentId,int At,long Qty);
+// Retained cache value: identity is already represented by the dictionary key and owner index.
+readonly record struct Observation(int At,long Qty);
 record Row(string Id,long Qty,long Expected,long Generated,int ChildCount,double? Shortfall,bool Open);
 record Alert(string Id,string State,int Tick);
 record Snapshot(long Revision,int Tick,Row[] Rows);
@@ -40,7 +42,7 @@ sealed class Source : IDisposable {
 }
 sealed class Target {
     public long Qty,Expected,Generated;
-    public Dictionary<string,Fact> Children=new(),Schedules=new();
+    public Dictionary<string,Observation> Children=new(),Schedules=new();
     public Row? Row;
     public bool Open;
 }
@@ -74,14 +76,15 @@ sealed class Engine {
         void Observe(List<Fact> facts,Dictionary<string,string> index,bool schedule){
             foreach(var f in facts){
                 var t=Get(f.ParentId);var entries=schedule?t.Schedules:t.Children;
-                entries.TryGetValue(f.Id,out var old);
-                if(old==f)continue;
+                var value=new Observation(f.At,f.Qty);
+                bool exists=entries.TryGetValue(f.Id,out var old);
+                if(exists&&old==value)continue;
                 index[f.Id]=f.ParentId;
-                if(old!=null&&old.At<=tick){if(schedule)t.Expected-=old.Qty;else t.Generated-=old.Qty;}
-                entries[f.Id]=f;
+                if(exists&&old.At<=tick){if(schedule)t.Expected-=old.Qty;else t.Generated-=old.Qty;}
+                entries[f.Id]=value;
                 if(f.At<=tick){if(schedule)t.Expected+=f.Qty;else t.Generated+=f.Qty;}
                 else pending.Enqueue((f,schedule),f.At);
-                if(!schedule&&old==null)seen.Add(f.Id);
+                if(!schedule&&!exists)seen.Add(f.Id);
                 dirty.Add(f.ParentId);
             }
         }
@@ -90,7 +93,7 @@ sealed class Engine {
         while(pending.TryPeek(out var item,out var at)&&at<=b.Tick){
             pending.Dequeue();var f=item.Fact;var t=targets[f.ParentId];
             var entries=item.Schedule?t.Schedules:t.Children;
-            if(!entries.TryGetValue(f.Id,out var current)||current!=f||!applied.Add((f.ParentId,f.Id,item.Schedule)))continue;
+            if(!entries.TryGetValue(f.Id,out var current)||current!=new Observation(f.At,f.Qty)||!applied.Add((f.ParentId,f.Id,item.Schedule)))continue;
             if(item.Schedule)t.Expected+=f.Qty;else t.Generated+=f.Qty;
             dirty.Add(f.ParentId);
         }

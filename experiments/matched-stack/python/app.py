@@ -1,6 +1,6 @@
-import asyncio, json, os, time
+import asyncio, hmac, json, os, time
 from contextlib import asynccontextmanager, suppress
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from engine import Engine, Source, epoch_ms
 
@@ -10,6 +10,7 @@ queue=asyncio.Queue(maxsize=64)
 metrics=[]
 failures=0
 snapshot=engine.snapshot
+server=None
 
 def poll(source,full):
     started_at=epoch_ms()
@@ -84,3 +85,16 @@ async def ws_endpoint(ws:WebSocket):
         while True: await ws.receive_text()
     except WebSocketDisconnect: pass
     finally: clients.discard(ws)
+
+@app.post("/_benchmark/stop")
+async def stop_benchmark(request:Request):
+    token=os.environ.get("BENCHMARK_STOP_TOKEN","")
+    if not token or not hmac.compare_digest(request.headers.get("X-Benchmark-Token",""),token) or server is None:
+        raise HTTPException(status_code=403)
+    server.should_exit=True
+    return {"stopping":True}
+
+if __name__=="__main__":
+    import uvicorn
+    server=uvicorn.Server(uvicorn.Config(app,host="127.0.0.1",port=int(os.environ.get("BENCHMARK_PORT","5080")),access_log=False))
+    server.run()

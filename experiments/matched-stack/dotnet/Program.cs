@@ -27,6 +27,14 @@ var json=new JsonSerializerOptions(JsonSerializerDefaults.Web);
 double Epoch()=>(DateTimeOffset.UtcNow.Ticks-DateTimeOffset.UnixEpoch.Ticks)/10000.0;
 app.MapGet("/health",()=>new{ready=Volatile.Read(ref snapshot).Revision>0});
 app.MapGet("/snapshot",()=>Volatile.Read(ref snapshot));
+// Local benchmark control only, not an application endpoint. The runner supplies a per-trial token.
+var stopToken=Environment.GetEnvironmentVariable("BENCHMARK_STOP_TOKEN");
+app.MapPost("/_benchmark/stop",(HttpContext context)=>{
+    if(string.IsNullOrEmpty(stopToken)||context.Request.Headers["X-Benchmark-Token"].ToString()!=stopToken)
+        return Results.StatusCode(403);
+    context.Response.OnCompleted(()=>{app.Lifetime.StopApplication();return Task.CompletedTask;});
+    return Results.Ok();
+});
 if(mode=="signalr")app.MapHub<MonitorHub>("/hub");
 if(mode=="ws")app.Map("/ws",async context=>{
     if(!context.WebSockets.IsWebSocketRequest){context.Response.StatusCode=400;return;}

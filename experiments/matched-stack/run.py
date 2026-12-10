@@ -1,11 +1,11 @@
 """Reproducible three-stack sequential benchmark. Run from any directory (macOS/Linux).
 The browser UI must be built first. Results/fixtures are local, never uploaded by this script.
 """
-import argparse, asyncio, functools, gzip, hashlib, http.server, json, math, os, random, signal, sqlite3, statistics, subprocess, sys, threading, time
+import argparse, asyncio, functools, gzip, hashlib, http.server, json, math, os, random, secrets, signal, sqlite3, statistics, subprocess, sys, threading, time
 from report import atomic_json, write_report
 from contextlib import closing, suppress
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 import psutil
 import websockets
 from playwright.async_api import async_playwright
@@ -240,10 +240,11 @@ def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_sta
 async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,states,final,rows_at,live=None,export_raw=False):
     folder.mkdir(parents=True,exist_ok=False)
     dbfile=folder/"source.db";met=folder/"backend.json"
-    env=dict(os.environ,SOURCE_DB=str(dbfile),METRICS_PATH=str(met),POLL_MS=str(poll),
+    stop_token=secrets.token_hex(32)
+    env=dict(os.environ,SOURCE_DB=str(dbfile),METRICS_PATH=str(met),POLL_MS=str(poll),BENCHMARK_STOP_TOKEN=stop_token,BENCHMARK_PORT=str(PORT),
              TRANSPORT="signalr" if stack.endswith("signalr") else "ws")
     if stack=="python-ws":
-        cmd=[sys.executable,"-m","uvicorn","app:app","--host","127.0.0.1","--port",str(PORT),"--no-access-log"]
+        cmd=[sys.executable,str(HERE/"python/app.py")]
         cwd=HERE/"python"
     else:
         cmd=["dotnet",str(HERE/"dotnet/bin/Release/net10.0/Matched.dll"),"--urls",f"http://127.0.0.1:{PORT}"]
@@ -326,9 +327,17 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
             for c in light:
                 with suppress(Exception):await c.stop()
             if browser:await browser.close()
-            proc.send_signal(signal.SIGTERM)
-            try:proc.wait(timeout=15)
-            except subprocess.TimeoutExpired:proc.kill();proc.wait()
+            if proc.poll() is None:
+                # HTTP graceful stop also works on Windows, where SIGTERM is not graceful.
+                try:
+                    req=Request(f"http://127.0.0.1:{PORT}/_benchmark/stop",method="POST",
+                                headers={"X-Benchmark-Token":stop_token})
+                    with urlopen(req,timeout=3):pass
+                except OSError:
+                    if os.name!="nt" and proc.poll() is None:proc.send_signal(signal.SIGTERM)
+                try:proc.wait(timeout=15)
+                except subprocess.TimeoutExpired:proc.kill();proc.wait()
+            if not met.exists():raise RuntimeError("Backend did not export metrics; inspect backend.log")
     if live is not None:atomic_json(folder/"live-samples.json",live_samples)
     if export_raw:
         with gzip.open(folder/"client-samples.json.gz","wt",encoding="utf-8") as stream:
@@ -389,7 +398,7 @@ async def main(args):
     out=Path(args.output).resolve();out.mkdir(parents=True,exist_ok=False)
     server=http.server.ThreadingHTTPServer(("127.0.0.1",UI),functools.partial(Quiet,directory=str(HERE/"ui-dist")))
     threading.Thread(target=server.serve_forever,daemon=True).start()
-    summary=dict(method="matched three-stack replay",commit=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),python=sys.version,dotnet=subprocess.check_output(["dotnet","--version"],text=True).strip(),
+    summary=dict(method="matched three-stack replay",commit=os.environ.get("BENCHMARK_SOURCE_REVISION") or subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),python=sys.version,dotnet=subprocess.check_output(["dotnet","--version"],text=True).strip(),
                  platform=sys.platform,logical_cpus=os.cpu_count(),total_trials=len(args.profiles)*len(args.sessions)*args.repetitions*len(STACKS),results=[])
     live=dict(phase="starting",total_trials=summary["total_trials"],samples=[])
     atomic_json(out/"summary.json",summary)
