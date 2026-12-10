@@ -75,22 +75,18 @@ public sealed class MonitoringState
                 dirty.UnionWith(ids);
         }
 
-        // Time-dependent rules also run when no new child orders arrive.
-        // Keep the scan until profiling justifies a due-time index.
-        if (AsOf is { } from && from != batch.AsOf)
+        // Advance every target's effective clock, even if its observations did not change.
+        // Pending quantities are indexed by due time, so no scan of historical children is needed.
+        foreach (var (id, state) in _targets)
         {
-            foreach (var (id, state) in _targets)
-            {
-                if (dirty.Contains(id)) continue;
-                if (state.Schedules.Any(s => s.ExpectedAt > from && s.ExpectedAt <= batch.AsOf) ||
-                    state.WorkOrders.Any(w => w.GeneratedAt > from && w.GeneratedAt <= batch.AsOf) ||
-                    state.Metadata is { } m && m.ReferenceAt > from && m.ReferenceAt <= batch.AsOf)
-                    dirty.Add(id);
-                var q = GetQuote(state);
-                if (q is not null && (q.ObservedAt > from && q.ObservedAt <= batch.AsOf ||
-                    q.ObservedAt + quoteMaxAge >= from && q.ObservedAt + quoteMaxAge < batch.AsOf))
-                    dirty.Add(id);
-            }
+            if (state.AdvanceTo(batch.AsOf)) dirty.Add(id);
+            if (AsOf is not { } from || from == batch.AsOf || dirty.Contains(id)) continue;
+            if (state.Metadata is { } m && m.ReferenceAt > from && m.ReferenceAt <= batch.AsOf)
+                dirty.Add(id);
+            var q = GetQuote(state);
+            if (q is not null && (q.ObservedAt > from && q.ObservedAt <= batch.AsOf ||
+                q.ObservedAt + quoteMaxAge >= from && q.ObservedAt + quoteMaxAge < batch.AsOf))
+                dirty.Add(id);
         }
         AsOf = batch.AsOf;
         return dirty;
