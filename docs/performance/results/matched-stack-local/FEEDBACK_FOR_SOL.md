@@ -23,6 +23,6 @@ The current 72-trial primary run should finish unchanged. Do not restart it or m
 
 Do not repeat these checks unless relevant implementation changes or new failures justify it. The primary matrix is already executing sequentially with raw samples, 100 ms polling and no live diagnostics. Review it after completion. No 50 ms comparison is justified until failure attribution and clock limitations are understood.
 
-## Handoff status
+## Final handoff status
 
-The results branch exists locally. Results have not yet been pushed and no PR has been opened. Final work remains: audit the completed matrix, package sanitised evidence, finalise findings, validate the final report, refresh the source manifest, push the branch, open the requested PR and request independent review. The accompanying detailed review expands the methodology limitations.
+All 72 primary trials completed: 67 passed and five failed on backend counters. See FINDINGS.md for all failed scenarios and final conclusions. Raw percentile and fixture audits passed. The final HTML report passed all eight scenario filter checks with no JavaScript errors. No benchmarks were rerun. Browser clock shifts reached 32.842 ms; Python peak RSS was lower in all 24 matched groups. The results and proposed corrections are ready for independent PR review; do not merge automatically.
