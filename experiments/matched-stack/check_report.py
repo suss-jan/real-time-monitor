@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 async def main(path):
     async with async_playwright() as pw:
         browser=await pw.chromium.launch()
-        page=await browser.new_page()
+        page=await browser.new_page(viewport={"width":1440,"height":1000})
         errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
         await page.goto(Path(path).resolve().as_uri())
         assert await page.locator("#rows tr").count()==3
@@ -14,6 +14,15 @@ async def main(path):
         assert await page.locator("#parityRows tr").count()==4
         await page.locator("#percentile").select_option("p99")
         assert "T2 P99" in (await page.locator("#head").inner_text()).upper()
+        await page.locator("#percentile").select_option("p95")
+        # Responsive comparison layout and full-width horizontal bar tracks.
+        for width,columns in ((1440,3),(900,2),(390,1)):
+            await page.set_viewport_size({"width":width,"height":1000})
+            actual=await page.locator("#charts").evaluate("e => getComputedStyle(e).gridTemplateColumns.split(/\\s+/).length")
+            assert actual==columns,(width,actual,columns)
+            track=await page.locator("#charts .track").first.evaluate("e => e.getBoundingClientRect().width/e.parentElement.getBoundingClientRect().width")
+            assert track>=0.98,(width,track)
+        await page.set_viewport_size({"width":1440,"height":1000})
         assert not errors,errors
         await page.screenshot(path=str(Path(path).with_name("report-preview.png")),full_page=True)
         await browser.close()
