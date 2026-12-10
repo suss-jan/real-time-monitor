@@ -43,4 +43,5 @@ jobs:
             benchmark-results/matched-ci/report-preview.png
             benchmark-results/matched-ci/parity-report.json
             benchmark-results/matched-ci/**/client-samples.json.gz
+            benchmark-results/matched-ci/**/live-samples.json
             benchmark-results/matched-parity/parity-report.json

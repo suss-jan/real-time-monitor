@@ -248,7 +248,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
     else:
         cmd=["dotnet",str(HERE/"dotnet/bin/Release/net10.0/Matched.dll"),"--urls",f"http://127.0.0.1:{PORT}"]
         cwd=HERE/"dotnet"
-    light=[];pages=[];browser=None;proc=None;client_results=[];commits={};clock_commits={};rss=[];lags=[];browser_clocks=[];raw_client_samples=[];last_live=-1000;live_samples=[]
+    light=[];pages=[];browser=None;proc=None;client_results=[];commits={};clock_commits={};rss=[];lags=[];browser_clocks=[];raw_client_samples=[];last_live=-1000;live_samples=[];live_event_index=0;live_cpu_previous=None;live_time_previous=None
     lo=fixture["warm"]*1000;hi=(fixture["warm"]+fixture["measure"])*1000
     with closing(sqlite3.connect(dbfile)) as db,(folder/"backend.log").open("w") as log:
         db.execute("PRAGMA journal_mode=WAL");db.execute("PRAGMA synchronous=NORMAL")
@@ -283,10 +283,25 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                     lags.append(max(0,(time.perf_counter()-deadline)*1000))
                     commits.update((row[0],(before,after,start_epoch+tick)) for row in b["child"])
                     if tick%200==0:rss.append(monitor.memory_info().rss/2**20)
-                if live is not None and tick-last_live>=1000:
+                if live is not None and (tick-last_live>=1000 or tick in (lo,hi,fixture["batches"][-1]["tick"])):
                     last_live=tick
+                    # Observe one existing lightweight session without opening another connection.
+                    representative=light[0] if light else None
+                    recent=representative.events[live_event_index:] if representative else []
+                    if representative:live_event_index=len(representative.events)
+                    current_cpu=monitor.cpu_times()
+                    cpu_seconds=current_cpu.user+current_cpu.system
+                    sampled_time=time.perf_counter()
+                    cpu_live=(100*(cpu_seconds-live_cpu_previous)/(sampled_time-live_time_previous)
+                              if live_time_previous is not None and sampled_time>live_time_previous else None)
+                    live_cpu_previous=cpu_seconds;live_time_previous=sampled_time
                     live_samples.append(dict(elapsed_s=tick/1000,committed=len(commits),
-                        rss_mib=round(monitor.memory_info().rss/2**20,2)))
+                        rss_mib=round(monitor.memory_info().rss/2**20,2),
+                        cpu_pct_one_core=round(cpu_live,2) if cpu_live is not None else None,
+                        representative_t3_p95_ms=dist([e["at"]-e["readyAt"] for e in recent])["p95"],
+                        representative_delta_count=len(recent),
+                        lightweight_connected=sum(not c.error for c in light),
+                        writer_lag_ms=round(max(0,(time.perf_counter()-deadline)*1000),3)))
                     live.update(phase="warm-up" if tick<=lo else "measurement" if tick<=hi else "recovery",
                                 samples=live_samples)
                     atomic_json(folder.parents[1]/"live.json",live)
@@ -314,6 +329,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
             proc.send_signal(signal.SIGTERM)
             try:proc.wait(timeout=15)
             except subprocess.TimeoutExpired:proc.kill();proc.wait()
+    if live is not None:atomic_json(folder/"live-samples.json",live_samples)
     if export_raw:
         with gzip.open(folder/"client-samples.json.gz","wt",encoding="utf-8") as stream:
             json.dump(raw_client_samples,stream,separators=(",",":"))
