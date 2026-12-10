@@ -1,0 +1,331 @@
+"""Reproducible three-stack sequential benchmark. Run from any directory (macOS/Linux).
+The browser UI must be built first. Results/fixtures are local, never uploaded by this script.
+"""
+import argparse, asyncio, functools, hashlib, http.server, json, math, os, random, signal, sqlite3, subprocess, sys, threading, time
+from contextlib import closing, suppress
+from pathlib import Path
+from urllib.request import urlopen
+import psutil
+import websockets
+from playwright.async_api import async_playwright
+
+HERE=Path(__file__).resolve().parent
+ROOT=HERE.parents[1]
+SCHEMA=(HERE/"schema.sql").read_text()
+STACKS=("python-ws","dotnet-ws","dotnet-signalr")
+RATES={"normal":1000,"high":2000,"peak":5000,"burst":10000}
+STEP=100
+PORT=5080
+UI=5188
+
+def now(): return time.time_ns()/1e6
+
+def dist(values):
+    s=sorted(values)
+    if not s:return dict(n=0,p50=None,p95=None,p99=None,max=None,negative=0)
+    return dict(n=len(s),p50=round(s[math.ceil(.5*len(s))-1],3),
+                p95=round(s[math.ceil(.95*len(s))-1],3),p99=round(s[math.ceil(.99*len(s))-1],3),
+                max=round(s[-1],3),negative=sum(x<0 for x in s))
+
+def make_fixture(profile,seed,warm,measure,recovery,exception_rate):
+    rng=random.Random(seed)
+    total=(warm+measure+recovery)*1000
+    phases=[(0,warm*1000,2000 if profile=="burst" else RATES[profile]),
+            (warm*1000,(warm+measure)*1000,RATES[profile]),
+            ((warm+measure)*1000,total,2000 if profile=="burst" else RATES[profile])]
+    batches=[dict(tick=t,parent=[],schedule=[],child=[]) for t in range(0,total+STEP,STEP)]
+    children=[]
+    for lo,hi,rate in phases:
+        for tick in range(lo+STEP,hi+1,STEP):
+            count=rate*(tick-lo)//60000-rate*(tick-lo-STEP)//60000
+            children.extend([tick]*count)
+    for start in range(0,len(children),20):
+        group=children[start:start+20];p=f"T{start//20:07d}"
+        qty=[rng.randint(100,1000) for _ in group]
+        late=rng.random()<exception_rate
+        delay=rng.randrange(500,1600,100) if late else 0
+        due=[max(0,t-delay) for t in group]
+        parent_tick=max(0,min(due)-STEP)
+        b=batches[parent_tick//STEP]
+        b["parent"].append([p,sum(qty)])
+        for j,(t,d,q) in enumerate(zip(group,due,qty)):
+            key=f"{p}-{j:02d}"
+            b["schedule"].append([key,p,d,q])
+            batches[t//STEP]["child"].append([key,p,t,q])
+    return dict(profile=profile,seed=seed,warm=warm,measure=measure,recovery=recovery,
+                exception_rate=exception_rate,step=STEP,batches=batches)
+
+def write_batch(db,b):
+    with db:
+        for table in ("parent","schedule","child"):
+            rows=b[table]
+            if rows:db.executemany(f"INSERT INTO {table} VALUES ("+",".join("?" for _ in rows[0])+")",rows)
+        db.execute("UPDATE clock SET tick=?",(b["tick"],))
+
+def snapshot_http():
+    with urlopen(f"http://127.0.0.1:{PORT}/snapshot",timeout=5) as r:return json.load(r)
+
+async def ready(proc):
+    for _ in range(150):
+        if proc.poll() is not None:raise RuntimeError(f"backend exited {proc.returncode}")
+        try:
+            with urlopen(f"http://127.0.0.1:{PORT}/health",timeout=.5) as r:
+                if json.load(r)["ready"]:return
+        except OSError:pass
+        await asyncio.sleep(.1)
+    raise RuntimeError("readiness timeout")
+
+class Client:
+    def __init__(self,stack):
+        self.stack=stack;self.events=[];self.pending=[];self.rev=None;self.gaps=0;self.duplicates=0;self.error=None
+    def accept(self,d,at):
+        if self.rev is None:self.pending.append((d,at));return
+        if d["revision"]<=self.rev:self.duplicates+=1;return
+        if d["revision"]!=self.rev+1:self.gaps+=1
+        self.rev=d["revision"]
+        self.events.append(dict(revision=self.rev,tick=d["tick"],at=at,readAt=d["readAt"],readyAt=d["readyAt"],
+                                children=d["children"],alerts=d["alerts"]))
+    def frames(self,raw,at):
+        if self.stack=="dotnet-signalr":
+            for frame in raw.split("\x1e"):
+                if not frame:continue
+                msg=json.loads(frame)
+                if msg.get("type")==1 and msg.get("target")=="Delta":self.accept(msg["arguments"][0],at)
+                if msg.get("type")==7:raise RuntimeError("SignalR closed")
+        else:self.accept(json.loads(raw),at)
+    async def read(self):
+        try:
+            async for raw in self.ws:self.frames(raw,now())
+            self.error="closed"
+        except asyncio.CancelledError:raise
+        except Exception as e:self.error=str(e)
+    async def start(self):
+        path="/hub" if self.stack=="dotnet-signalr" else "/ws"
+        self.ws=await websockets.connect(f"ws://127.0.0.1:{PORT}"+path,compression=None,max_size=None)
+        if self.stack=="dotnet-signalr":
+            await self.ws.send('{"protocol":"json","version":1}\x1e')
+            raw=await asyncio.wait_for(self.ws.recv(),5)
+            parts=raw.split("\x1e")
+            if json.loads(parts[0]).get("error"):raise RuntimeError(raw)
+            if len(parts)>1:self.frames("\x1e".join(parts[1:]),now())
+        self.task=asyncio.create_task(self.read())
+        snap=await asyncio.to_thread(snapshot_http)
+        self.rev=self.initial_revision=snap["revision"];self.initial_tick=snap["tick"]
+        for d,at in self.pending:self.accept(d,at)
+        self.pending=[]
+    async def stop(self):
+        if hasattr(self,"task"):
+            self.task.cancel();await asyncio.gather(self.task,return_exceptions=True)
+        if hasattr(self,"ws"):await self.ws.close()
+    def result(self):
+        return dict(events=self.events,gaps=self.gaps,duplicates=self.duplicates,error=self.error,
+                    initialRevision=self.initial_revision,initialTick=self.initial_tick)
+
+def oracle(fixture):
+    # Independent batch calculation: do not reuse candidate heaps or cached quantities.
+    parents={};schedules={};children={};states={}
+    for b in fixture["batches"]:
+        tick=b["tick"]
+        for p,q in b["parent"]:parents[p]=q
+        for key,p,d,q in b["schedule"]:schedules.setdefault(p,[]).append((d,q))
+        for key,p,d,q in b["child"]:children.setdefault(p,[]).append((d,q))
+        opened=set()
+        for p,q in parents.items():
+            e=sum(v for d,v in schedules.get(p,[]) if d<=tick)
+            g=sum(v for d,v in children.get(p,[]) if d<=tick)
+            if e and 100*(e-g)/q>=10:opened.add(p)
+        states[tick]=opened
+    final={}
+    last=fixture["batches"][-1]["tick"]
+    for p,q in parents.items():
+        e=sum(v for d,v in schedules.get(p,[]) if d<=last)
+        g=sum(v for d,v in children.get(p,[]) if d<=last)
+        final[p]=dict(id=p,qty=q,expected=e,generated=g,childCount=len(children.get(p,[])),
+                      shortfall=100*(e-g)/q if e else None,open=p in states[last])
+    return states,final
+
+def compare_rows(actual,expected):
+    actual={r["id"]:r for r in actual}
+    if set(actual)!=set(expected):return False
+    for k,r in actual.items():
+        e=expected[k]
+        if any(r[n]!=e[n] for n in ("qty","expected","generated","childCount","open")):return False
+        if (r["shortfall"] is None)!=(e["shortfall"] is None):return False
+        if r["shortfall"] is not None and not math.isclose(r["shortfall"],e["shortfall"],abs_tol=1e-9):return False
+    return True
+
+def summarize(c,commits,states,lo,hi,is_browser):
+    ids=set();source=[];delivery=[];render=[];end=[];frames=[];alert_latency=[];errors=0
+    current=states[c["initialTick"]].copy()
+    previous_revision=c["initialRevision"]
+    events={e["revision"]:e for e in c["events"]}
+    for e in c["events"]:
+        expected=states[e["tick"]]
+        expected_changes={(p,"Open") for p in expected-current}|{(p,"Cleared") for p in current-expected}
+        actual={(a["id"],a["state"]) for a in e["alerts"]}
+        errors+=int(actual!=expected_changes or len(actual)!=len(e["alerts"]))
+        current=expected
+        previous_revision=e["revision"]
+        if lo<e["tick"]<=hi:delivery.append(e["at"]-e["readyAt"])
+        for key in e["children"]:
+            if key in commits and key not in ids:
+                ids.add(key)
+                source.append(e["readAt"]-commits[key][1])
+    for r in c.get("renders",[]):
+        e=events.get(r["revision"])
+        if not e:continue
+        if lo<r["tick"]<=hi:
+            render.append(r["committed"]-e["at"])
+            for key in e["children"]:
+                if key in commits:end.append(r["committed"]-commits[key][1])
+    for fr in c.get("frames",[]):
+        e=events.get(fr["revision"])
+        if e and lo<fr["tick"]<=hi:frames.append(fr["at"]-e["at"])
+    received=sum(lo<e["tick"]<=hi for e in c["events"])
+    return dict(browser=is_browser,missing=len(commits)-len(ids),gaps=c["gaps"],duplicates=c["duplicates"],
+                error=c["error"],alert_transition_mismatch_batches=errors,
+                source_commit_to_mapped_ms=dist(source),delta_ready_to_received_ms=dist(delivery),
+                received_to_visible_dom_ms=dist(render),source_commit_to_visible_dom_ms=dist(end),
+                received_to_next_frame_opportunity_ms=dist(frames),
+                measured_delta_count=received,rendered_delta_count=len(render))
+
+async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,states,final):
+    folder.mkdir(parents=True,exist_ok=False)
+    dbfile=folder/"source.db";met=folder/"backend.json"
+    env=dict(os.environ,SOURCE_DB=str(dbfile),METRICS_PATH=str(met),POLL_MS=str(poll),
+             TRANSPORT="signalr" if stack.endswith("signalr") else "ws")
+    if stack=="python-ws":
+        cmd=[sys.executable,"-m","uvicorn","app:app","--host","127.0.0.1","--port",str(PORT),"--no-access-log"]
+        cwd=HERE/"python"
+    else:
+        cmd=["dotnet",str(HERE/"dotnet/bin/Release/net10.0/Matched.dll"),"--urls",f"http://127.0.0.1:{PORT}"]
+        cwd=HERE/"dotnet"
+    light=[];pages=[];browser=None;proc=None;client_results=[];commits={};rss=[];lags=[]
+    lo=fixture["warm"]*1000;hi=(fixture["warm"]+fixture["measure"])*1000
+    with closing(sqlite3.connect(dbfile)) as db,(folder/"backend.log").open("w") as log:
+        db.execute("PRAGMA journal_mode=WAL");db.execute("PRAGMA synchronous=NORMAL")
+        db.executescript(SCHEMA);write_batch(db,fixture["batches"][0])
+        proc=subprocess.Popen(cmd,cwd=cwd,env=env,stdout=log,stderr=subprocess.STDOUT)
+        try:
+            await ready(proc)
+            monitor=psutil.Process(proc.pid)
+            idle_rss=monitor.memory_info().rss/2**20
+            light=[Client(stack) for _ in range(clients_n-browsers_n)]
+            await asyncio.gather(*(c.start() for c in light))
+            if browsers_n:
+                browser=await pw.chromium.launch(headless=True)
+                for i in range(browsers_n):
+                    context=await browser.new_context(viewport={"width":1280,"height":900})
+                    page=await context.new_page()
+                    url=f"http://127.0.0.1:{UI}/?backend=http://127.0.0.1:{PORT}&transport="+env["TRANSPORT"]
+                    await page.goto(url)
+                    await page.wait_for_function("window.probe && (window.probe.ready || window.probe.error)",timeout=15000)
+                    if await page.evaluate("window.probe.error"):raise RuntimeError(await page.evaluate("window.probe.error"))
+                    pages.append(page)
+            started=time.perf_counter();cpu0=cpu1=0
+            for b in fixture["batches"][1:]:
+                tick=b["tick"];deadline=started+tick/1000
+                await asyncio.sleep(max(0,deadline-time.perf_counter()))
+                if tick==lo+STEP:
+                    c=monitor.cpu_times();cpu0=c.user+c.system;rss.append(monitor.memory_info().rss/2**20)
+                before=now();write_batch(db,b);after=now()
+                if lo<tick<=hi:
+                    lags.append(max(0,(time.perf_counter()-deadline)*1000))
+                    commits.update((row[0],(before,after)) for row in b["child"])
+                    if tick%200==0:rss.append(monitor.memory_info().rss/2**20)
+                if tick==hi:
+                    c=monitor.cpu_times();cpu1=c.user+c.system
+            last=fixture["batches"][-1]["tick"]
+            for _ in range(50):
+                snap=await asyncio.to_thread(snapshot_http)
+                if snap["tick"]==last:break
+                await asyncio.sleep(.1)
+            else:raise RuntimeError("final clock not applied")
+            await asyncio.sleep(1)
+            correct_final=compare_rows(snap["rows"],final)
+            for c in light:client_results.append(summarize(c.result(),commits,states,lo,hi,False))
+            for page in pages:
+                c=await page.evaluate("window.probe")
+                client_results.append(summarize(c,commits,states,lo,hi,True))
+        finally:
+            for c in light:
+                with suppress(Exception):await c.stop()
+            if browser:await browser.close()
+            proc.send_signal(signal.SIGTERM)
+            try:proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:proc.kill();proc.wait()
+    raw=json.loads(met.read_text())
+    samples=[x for x in raw["samples"] if lo<x["tick"]<=hi]
+    expected_count=RATES[fixture["profile"]]*fixture["measure"]//60
+    correct=(correct_final and len(commits)==expected_count and len(client_results)==clients_n and raw["failures"]==0 and
+             all(not c["missing"] and not c["gaps"] and not c["error"] and not c["alert_transition_mismatch_batches"] for c in client_results)
+             and all(c["rendered_delta_count"]>0 for c in client_results if c["browser"]))
+    result=dict(stack=stack,profile=fixture["profile"],seed=fixture["seed"],fixture_sha256=fixture_hash,
+                sessions=clients_n,browsers=browsers_n,measured_seconds=fixture["measure"],
+                offered_per_minute=RATES[fixture["profile"]],committed=len(commits),
+                actual_per_minute=len(commits)*60/fixture["measure"],poll_ms=poll,
+                final_targets=len(final),correct=correct,final_state_correct=correct_final,
+                source_query_mapping_ms=dist([s["query"] for s in samples]),
+                cache_rules_projection_ms=dist([s["apply"] for s in samples]),
+                peak_sampled_rss_mib=round(max(rss),2),startup_idle_rss_mib=round(idle_rss,2),
+                cpu_percent_one_core=round(100*(cpu1-cpu0)/fixture["measure"],2),
+                max_sampled_queue=max((s["depth"] for s in samples),default=None),
+                writer_lag_ms=dist(lags),backend_failures=raw["failures"],client_results=client_results)
+    (folder/"report.json").write_text(json.dumps(result,indent=2))
+    def worst(key,p="p95"):
+        return max((c[key][p] for c in client_results if c[key][p] is not None),default=None)
+    compact={k:v for k,v in result.items() if k!="client_results"}
+    compact.update(worst_t1_p95=worst("source_commit_to_mapped_ms"),worst_t3_p95=worst("delta_ready_to_received_ms"),
+                   worst_t4_p95=worst("received_to_visible_dom_ms"),worst_e2e_p95=worst("source_commit_to_visible_dom_ms"),
+                   missing=sum(c["missing"] for c in client_results),alert_mismatches=sum(c["alert_transition_mismatch_batches"] for c in client_results))
+    print("TRIAL "+json.dumps(compact,separators=(",",":")),flush=True)
+    return compact
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*args):pass
+
+async def main(args):
+    out=Path(args.output).resolve();out.mkdir(parents=True,exist_ok=False)
+    server=http.server.ThreadingHTTPServer(("127.0.0.1",UI),functools.partial(Quiet,directory=str(HERE/"ui-dist")))
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    summary=dict(method="matched three-stack replay",python=sys.version,dotnet=subprocess.check_output(["dotnet","--version"],text=True).strip(),
+                 platform=sys.platform,logical_cpus=os.cpu_count(),results=[])
+    try:
+        async with async_playwright() as pw:
+            for profile in args.profiles:
+                for sessions in args.sessions:
+                    if args.browsers>sessions:raise ValueError("browser count exceeds sessions")
+                    for rep in range(args.repetitions):
+                        seed=args.seed+rep
+                        fixture=make_fixture(profile,seed,args.warmup,args.seconds,
+                            args.recovery if profile=="burst" else 0,args.exception_rate)
+                        content=json.dumps(fixture,sort_keys=True,separators=(",",":")).encode()
+                        fingerprint=hashlib.sha256(content).hexdigest()
+                        case=out/f"{profile}-{sessions}-r{rep+1}";case.mkdir()
+                        (case/"fixture.json").write_bytes(content)
+                        states,final=oracle(fixture)
+                        order=STACKS[rep%3:]+STACKS[:rep%3]
+                        for stack in order:
+                            result=await trial(stack,fixture,fingerprint,sessions,args.browsers,args.poll_ms,case/stack,pw,states,final)
+                            summary["results"].append(result)
+                            (out/"summary.json").write_text(json.dumps(summary,indent=2))
+    finally:server.shutdown();server.server_close()
+    if not all(r["correct"] for r in summary["results"]):raise SystemExit("Correctness gates failed; inspect reports")
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("--profiles",nargs="+",choices=list(RATES),default=list(RATES))
+    p.add_argument("--sessions",nargs="+",type=int,default=[20,30])
+    p.add_argument("--repetitions",type=int,default=3)
+    p.add_argument("--seed",type=int,default=42)
+    p.add_argument("--warmup",type=int,default=20)
+    p.add_argument("--seconds",type=int,default=60)
+    p.add_argument("--recovery",type=int,default=60)
+    p.add_argument("--poll-ms",type=int,choices=[50,100],default=100)
+    p.add_argument("--browsers",type=int,default=1)
+    p.add_argument("--exception-rate",type=float,default=.1)
+    p.add_argument("--output",default=str(ROOT/"benchmark-results"/("matched-"+time.strftime("%Y%m%d-%H%M%S"))))
+    args=p.parse_args()
+    if min(args.sessions)<=0 or min(args.repetitions,args.seconds)<=0 or args.warmup<0 or args.recovery<0 or args.browsers<1 or not 0<=args.exception_rate<=1:p.error("invalid test parameters")
+    if any(RATES[x]*args.seconds%60 for x in args.profiles):p.error("duration must yield an integer offered child count")
+    asyncio.run(main(args))

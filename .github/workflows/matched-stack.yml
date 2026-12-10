@@ -1,0 +1,36 @@
+name: Matched three-stack benchmark smoke
+on:
+  push:
+    branches: ['experiment/matched-stack-benchmark']
+    paths: ['experiments/matched-stack/**','frontend/benchmarks/matched/**','.github/workflows/matched-stack.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r experiments/matched-stack/requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: bash experiments/matched-stack/build.sh
+      - run: python experiments/matched-stack/run.py --profiles peak --sessions 30 --repetitions 1 --warmup 3 --seconds 6 --browsers 1 --output benchmark-results/matched-ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: matched-smoke
+          path: |
+            benchmark-results/matched-ci/**/report.json
+            benchmark-results/matched-ci/**/backend.json
+            benchmark-results/matched-ci/**/backend.log
+            benchmark-results/matched-ci/summary.json
