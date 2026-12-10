@@ -41,13 +41,13 @@ internal static class ReadModelProjector
         alert.ObservedValue, alert.Threshold, alert.Rule == AlertRule.Release ? "pp" : "%",
         alert.OpenedAt, alert.ChangedAt, alert.ClearReason?.ToString());
 
-    public static DashboardSummary Dashboard(TargetSummary[] rows, bool enriched)
+    public static DashboardSummary Dashboard(IReadOnlyList<TargetSummary> rows, bool enriched)
     {
         var evaluated = rows.Count(r => r.MonitoringStatus != "Not evaluated");
-        var knownLifecycle = rows.Length > 0 && rows.All(r => r.ParentStatus is not null);
-        var knownNotional = rows.Length > 0 && rows.All(r => r.TotalNotionalUsd is not null);
+        var knownLifecycle = rows.Count > 0 && rows.All(r => r.ParentStatus is not null);
+        var knownNotional = rows.Count > 0 && rows.All(r => r.TotalNotionalUsd is not null);
         return new DashboardSummary(knownLifecycle ? rows.Count(r => r.ParentStatus == "Working") : null,
-            rows.Length, null, knownNotional ? rows.Sum(r => r.TotalNotionalUsd) : null,
+            rows.Count, null, knownNotional ? rows.Sum(r => r.TotalNotionalUsd) : null,
             rows.Count(r => r.MonitoringStatus == "Late"),
             enriched ? rows.Count(r => r.MonitoringStatus == "At risk") : null,
             rows.Sum(r => r.OpenAlertCount), evaluated,
@@ -55,7 +55,7 @@ internal static class ReadModelProjector
             Group(rows, r => r.Market), Group(rows, r => r.Strategy));
     }
 
-    private static IReadOnlyList<GroupSummary> Group(TargetSummary[] rows, Func<TargetSummary, string> key) =>
+    private static IReadOnlyList<GroupSummary> Group(IReadOnlyList<TargetSummary> rows, Func<TargetSummary, string> key) =>
         Array.AsReadOnly(rows.GroupBy(key).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => new GroupSummary(
             g.Key, g.Count(), g.Count(r => r.MonitoringStatus == "Late"),
             g.Count(r => r.MonitoringStatus == "At risk"), g.Sum(r => r.OpenAlertCount))).ToArray());

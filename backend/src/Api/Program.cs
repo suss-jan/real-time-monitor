@@ -14,10 +14,22 @@ using OpenTelemetry.Trace;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOptions<IngestionOptions>().BindConfiguration("Ingestion")
-    .Validate(o => !string.IsNullOrWhiteSpace(o.DatabasePath) && o.PollIntervalMs > 0 &&
-        o.LookbackSourceSeconds >= 0 && o.ReconciliationIntervalSeconds > 0 && o.CommandTimeoutSeconds > 0)
+    .Validate(o => o.PollIntervalMs > 0 && o.ReconciliationIntervalSeconds > 0)
     .ValidateOnStart();
-var ruleSettings = builder.Configuration.GetSection("Rules").Get<RuleSettings>() ?? new RuleSettings();
+builder.Services.AddOptions<SqliteSourceOptions>().BindConfiguration("DataSource:Sqlite")
+    // Honor the original path override for existing local launch commands during migration.
+    .PostConfigure(o =>
+    {
+        if (builder.Configuration["Ingestion:DatabasePath"] is { } legacyPath)
+            o.DatabasePath = legacyPath;
+    })
+    .Validate(o => !string.IsNullOrWhiteSpace(o.DatabasePath) &&
+        o.LookbackSourceSeconds >= 0 && o.CommandTimeoutSeconds > 0)
+    .ValidateOnStart();
+builder.Services.AddOptions<PublicationOptions>().BindConfiguration("Publication")
+    .Validate(o => o.BufferCapacity > 0 && o.TimeoutMs > 0)
+    .ValidateOnStart();
+var ruleSettings = builder.Configuration.GetSection("Alerts").Get<RuleSettings>() ?? new RuleSettings();
 if (!double.IsFinite(ruleSettings.ReleaseThresholdPp) || ruleSettings.ReleaseThresholdPp <= 0 ||
     !double.IsFinite(ruleSettings.PriceThresholdPct) || ruleSettings.PriceThresholdPct <= 0 ||
     ruleSettings.QuoteMaxAgeSeconds <= 0) throw new InvalidOperationException("Invalid demo rule settings.");
@@ -27,12 +39,14 @@ builder.Services.AddSingleton<IMonitoringIngestion>(sp => sp.GetRequiredService<
 builder.Services.AddSingleton<IMonitoringQueries>(sp => sp.GetRequiredService<AlgoMonitoringService>());
 builder.Services.AddSingleton<ISourceReader>(sp =>
 {
-    var options = sp.GetRequiredService<IOptions<IngestionOptions>>().Value;
+    var options = sp.GetRequiredService<IOptions<SqliteSourceOptions>>().Value;
     return new SqliteSource(options.DatabasePath, TimeSpan.FromSeconds(options.LookbackSourceSeconds),
         options.CommandTimeoutSeconds);
 });
 builder.Services.AddSingleton<IUpdatePublisher, SignalRPublisher>();
 builder.Services.AddSingleton<MonitorTelemetry>();
+builder.Services.AddSingleton(sp => new PublicationBuffer(sp.GetRequiredService<IOptions<PublicationOptions>>().Value.BufferCapacity));
+builder.Services.AddHostedService<PublicationWorker>();
 builder.Services.AddHostedService<IngestionWorker>();
 builder.Services.AddControllers();
 builder.Services.AddSignalR();

@@ -15,6 +15,7 @@ public sealed class AlgoMonitoringService(RuleSettings settings) : IMonitoringIn
     private readonly Dictionary<string, TargetSummary> _rows = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TargetDetail> _details = new(StringComparer.Ordinal);
     private readonly Dictionary<string, AlertDto> _alertRows = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, long> _detailVersions = new(StringComparer.Ordinal);
     private Snapshot? _snapshot;
     private long _revision;
     private string? _session;
@@ -35,7 +36,7 @@ public sealed class AlgoMonitoringService(RuleSettings settings) : IMonitoringIn
                 _session = batch.SessionId;
                 _revision = 0;
                 _state = state;
-                _rows.Clear(); _details.Clear();
+                _rows.Clear(); _details.Clear(); _detailVersions.Clear();
                 _alerts = new AlertLifecycle();
                 _alertRows.Clear();
                 _enriched = false;
@@ -60,23 +61,30 @@ public sealed class AlgoMonitoringService(RuleSettings settings) : IMonitoringIn
                     changedRows.Add(row);
                 }
 
-                var detail = ReadModelProjector.Detail(target);
-                if (!_details.TryGetValue(id, out var previous) ||
-                    !previous.WorkOrders.SequenceEqual(detail.WorkOrders) ||
-                    !previous.Schedule.SequenceEqual(detail.Schedule))
+                // Details depend on observed child/schedule facts, not time or quote changes.
+                if (!_detailVersions.TryGetValue(id, out var version) || version != target.DetailVersion)
                 {
+                    var detail = ReadModelProjector.Detail(target);
                     _details[id] = detail;
+                    _detailVersions[id] = target.DetailVersion;
                     changedDetails.Add(detail);
                 }
             }
 
             // Even heartbeat-only batches advance the publication revision.
             _revision++;
-            var rows = _rows.Values.ToArray();
-            var dashboard = ReadModelProjector.Dashboard(rows, _enriched);
-            var snapshot = new Snapshot(batch.SessionId, _revision, batch.AsOf, _enriched ? "enriched" : "base",
-                Array.AsReadOnly(rows), Array.AsReadOnly(_details.Values.ToArray()),
-                Array.AsReadOnly(_alertRows.Values.ToArray()), dashboard);
+            // Reuse published collections independently. A prior snapshot is immutable to readers.
+            var previous = reset ? null : _snapshot;
+            var rows = previous is null || changedRows.Count > 0
+                ? Array.AsReadOnly(_rows.Values.ToArray()) : previous.Orders;
+            var details = previous is null || changedDetails.Count > 0
+                ? Array.AsReadOnly(_details.Values.ToArray()) : previous.Details;
+            var alerts = previous is null || changedAlerts.Count > 0
+                ? Array.AsReadOnly(_alertRows.Values.ToArray()) : previous.Alerts;
+            var coverage = _enriched ? "enriched" : "base";
+            var dashboard = previous is null || changedRows.Count > 0 || previous.Coverage != coverage
+                ? ReadModelProjector.Dashboard(rows, _enriched) : previous.Dashboard;
+            var snapshot = new Snapshot(batch.SessionId, _revision, batch.AsOf, coverage, rows, details, alerts, dashboard);
             Volatile.Write(ref _snapshot, snapshot);
             return new DeltaBatch(batch.SessionId, _revision, batch.AsOf, changedRows.AsReadOnly(),
                 Array.Empty<string>(), changedDetails.AsReadOnly(), changedAlerts.AsReadOnly(), dashboard);
