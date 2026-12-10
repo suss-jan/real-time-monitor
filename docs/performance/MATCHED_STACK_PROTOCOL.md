@@ -67,3 +67,5 @@ Report P50/P95/P99/max/sample counts and worst client percentile. Do not add sta
 ## Implementation and local execution
 
 [Run instructions and boundaries](../../experiments/matched-stack/README.md). The matched C# and Python engines are deliberately smaller than the reference application; native WebSocket and SignalR share the same .NET executable. Both engines use identity dictionaries, a due-time heap, current quantity totals, dirty-parent evaluation and the same projection contract. The benchmark view is common: full virtualized target row model, stable IDs, open-first sorting, verified viewport cells. Compare T4 only within this UI revision; older HTML-table results remain a distinct baseline. Existing reference branches and first pilot are unchanged.
+
+Measurement revision 3 adds a token-protected teardown marker, structured failure evidence, actual elapsed CPU windows, periodic clock diagnostics and conservative cross-clock comparison filtering. See the measurement specification. The single-file smoke runs the focused tests before parity and one three-stack replay; full mode remains 36 trials at 30 sessions.

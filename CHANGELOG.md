@@ -3,6 +3,11 @@
 Record user-visible and verification-relevant changes here. Each published manifest
 identifies the committed source tree; the manifest itself is excluded from its inventory.
 
+## 2026-12-11 — Benchmark evidence and measurement hardening
+- Port independent PR #13 CPU-window, incomplete-result, clock diagnostics and dependency lock fixes.
+- Add phase-aware failure journals, explicit teardown marker, narrow expected-disconnect policy and focused regressions, including early startup and missing clock endpoints.
+- Run smoke through the extracted standalone bootstrap; preserve historical evidence without mixing UI/cache revisions.
+
 ## 2026-12-11 — Matched AG Grid benchmark
 - Match the reference blotter's AG Grid version and 25 ms async transaction policy in all three benchmark stacks.
 - Validate actual visible cells before recording T4; keep previous HTML-table results separate.

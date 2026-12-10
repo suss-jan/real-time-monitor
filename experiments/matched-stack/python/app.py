@@ -3,12 +3,18 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from engine import Engine, Source, epoch_ms
+from failure import failure_event
+from starlette.websockets import WebSocketState
 
 engine=Engine()
 clients=set()
 queue=asyncio.Queue(maxsize=64)
 metrics=[]
-failures=0
+failure_events=[]
+tearing_down=False
+
+def record_failure(operation,revision,exc,disconnected=False):
+    failure_events.append(failure_event(operation,revision,exc,tearing_down,disconnected))
 snapshot=engine.snapshot
 server=None
 
@@ -28,7 +34,7 @@ def poll(source,full):
     return delta,engine.snapshot,sample
 
 async def ingest(source):
-    global snapshot,failures
+    global snapshot
     last_full=0
     while True:
         try:
@@ -38,21 +44,26 @@ async def ingest(source):
             await queue.put(delta)
             sample["depth"]=queue.qsize()
             metrics.append(sample)
-        except Exception:
-            failures+=1
+        except Exception as exc:
+            record_failure("ingestion",engine.revision,exc)
+            if server is not None:server.should_exit=True
             raise
         await asyncio.sleep(int(os.environ.get("POLL_MS","100"))/1000)
 
 async def publish():
-    global failures
     while True:
         delta=await queue.get()
-        data=json.dumps(delta,separators=(",",":"),allow_nan=False)
+        try:data=json.dumps(delta,separators=(",",":"),allow_nan=False)
+        except Exception as exc:
+            record_failure("serialization",delta["revision"],exc)
+            if server is not None:server.should_exit=True
+            raise
         async def send(ws):
-            global failures
             try: await asyncio.wait_for(ws.send_text(data),.5)
-            except Exception:
-                failures+=1
+            except Exception as exc:
+                closed=ws not in clients or ws.client_state==WebSocketState.DISCONNECTED or ws.application_state==WebSocketState.DISCONNECTED
+                disconnected=closed and isinstance(exc,(WebSocketDisconnect,OSError,RuntimeError)) and not isinstance(exc,TimeoutError)
+                record_failure("publication",delta["revision"],exc,disconnected)
                 clients.discard(ws)
                 with suppress(Exception): await ws.close()
         await asyncio.gather(*(send(c) for c in list(clients)))
@@ -65,7 +76,7 @@ async def lifespan(app):
     finally:
         for task in tasks: task.cancel()
         await asyncio.gather(*tasks,return_exceptions=True)
-        with open(os.environ["METRICS_PATH"],"w") as f:json.dump(dict(samples=metrics,failures=failures),f)
+        with open(os.environ["METRICS_PATH"],"w") as f:json.dump(dict(samples=metrics,failures=sum(not e["expected"] for e in failure_events),failure_events=failure_events),f)
         source.db.close()
 
 app=FastAPI(lifespan=lifespan)
@@ -85,6 +96,15 @@ async def ws_endpoint(ws:WebSocket):
         while True: await ws.receive_text()
     except WebSocketDisconnect: pass
     finally: clients.discard(ws)
+
+@app.post("/_benchmark/teardown")
+async def begin_teardown(request:Request):
+    global tearing_down
+    token=os.environ.get("BENCHMARK_STOP_TOKEN","")
+    if not token or not hmac.compare_digest(request.headers.get("X-Benchmark-Token",""),token):
+        raise HTTPException(status_code=403)
+    tearing_down=True
+    return {"teardown":True}
 
 @app.post("/_benchmark/stop")
 async def stop_benchmark(request:Request):

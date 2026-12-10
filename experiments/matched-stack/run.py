@@ -22,11 +22,54 @@ UI=5188
 def now(): return time.time_ns()/1e6
 
 async def browser_clock_probe(page):
+    # Bound each round trip; reject a host wall-clock jump inside a sample.
     samples=[]
     for _ in range(7):
-        a=now();b=await page.evaluate("performance.timeOrigin+performance.now()");c=now()
-        samples.append(dict(offset_ms=b-(a+c)/2,round_trip_ms=c-a,lower_ms=b-c,upper_ms=b-a))
-    return min(samples,key=lambda s:s["round_trip_ms"])
+        a=now();m=time.perf_counter_ns()/1e6
+        try:b=await asyncio.wait_for(page.evaluate("performance.timeOrigin+performance.now()"),1)
+        except Exception:return None
+        c=now();elapsed=time.perf_counter_ns()/1e6-m
+        if c>=a and abs(c-a-elapsed)<=1:
+            samples.append(dict(offset_ms=b-(a+c)/2,round_trip_ms=elapsed,lower_ms=b-c,upper_ms=b-a))
+    return min(samples,key=lambda s:s["round_trip_ms"],default=None)
+
+def clock_quality(clocks):
+    # A diagnostic, not a synchronization guarantee. Missing, wide or mutually
+    # inconsistent bounds cannot support a cross-clock ranking.
+    points=[];missing=0;unstable=False;max_shift=0
+    for clock in clocks:
+        probes=[clock.get("before"),*(x.get("probe") for x in clock.get("during",[])),clock.get("after")]
+        valid=[p for p in probes if isinstance(p,dict) and all(isinstance(p.get(k),(int,float)) and math.isfinite(p[k])
+               for k in ("offset_ms","round_trip_ms","lower_ms","upper_ms")) and 0<=p["round_trip_ms"] and p["lower_ms"]<=p["upper_ms"]]
+        missing+=len(probes)-len(valid)
+        points.extend(valid)
+        if valid:
+            max_shift=max(max_shift,max(p["offset_ms"] for p in valid)-min(p["offset_ms"] for p in valid))
+            unstable|=max(p["lower_ms"] for p in valid)>min(p["upper_ms"] for p in valid)
+        if not clock.get("during"):missing+=1
+    widest=max((p["round_trip_ms"] for p in points),default=None)
+    status="unavailable" if missing or not points else "unstable" if unstable else "wide_bounds" if widest>5 else "consistent_bounds"
+    return dict(status=status,missing_probes=missing,disjoint_bounds=unstable,max_offset_shift_ms=max_shift if points else None,
+                max_round_trip_ms=widest,probe_count=len(points),round_trip_limit_ms=5)
+
+async def sample_during(pages,clocks,tick):
+    for index,probe in enumerate(await asyncio.gather(*(browser_clock_probe(p) for p in pages))):
+        clocks[index]["during"].append(dict(tick=tick,probe=probe))
+
+def classify_failure_phases(events,start,window_start,window_end,replay_end,teardown_at):
+    for event in events:
+        at=event["epoch_ms"]
+        event["phase"]=("teardown" if event["teardown"] or (teardown_at is not None and at>=teardown_at)
+            else "startup" if at<start else "warmup" if at<window_start else "measurement" if at<window_end
+            else "recovery" if at<replay_end else "drain")
+    return events
+
+def retain_incomplete(folder,summary,out,result):
+    # Startup may fail before trial() creates its directory.
+    folder.mkdir(parents=True,exist_ok=True)
+    atomic_json(folder/"incomplete.json",result)
+    summary["results"].append(result)
+    atomic_json(out/"summary.json",summary)
 
 def dist(values):
     s=sorted(values)
@@ -242,7 +285,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
     dbfile=folder/"source.db";met=folder/"backend.json"
     stop_token=secrets.token_hex(32)
     env=dict(os.environ,SOURCE_DB=str(dbfile),METRICS_PATH=str(met),POLL_MS=str(poll),BENCHMARK_STOP_TOKEN=stop_token,BENCHMARK_PORT=str(PORT),
-             TRANSPORT="signalr" if stack.endswith("signalr") else "ws")
+             TRANSPORT="signalr" if stack.endswith("signalr") else "ws", DOTNET_HOSTBUILDER__RELOADCONFIGONCHANGE="false")
     if stack=="python-ws":
         cmd=[sys.executable,str(HERE/"python/app.py")]
         cwd=HERE/"python"
@@ -251,6 +294,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
         cwd=HERE/"dotnet"
     light=[];pages=[];browser=None;proc=None;client_results=[];commits={};clock_commits={};rss=[];lags=[];browser_clocks=[];raw_client_samples=[];last_live=-1000;live_samples=[];live_event_index=0;live_cpu_previous=None;live_time_previous=None
     lo=fixture["warm"]*1000;hi=(fixture["warm"]+fixture["measure"])*1000
+    clock_tasks=[];teardown_at=None;teardown_marker_ok=False
     with closing(sqlite3.connect(dbfile)) as db,(folder/"backend.log").open("w") as log:
         db.execute("PRAGMA journal_mode=WAL");db.execute("PRAGMA synchronous=NORMAL")
         db.executescript(SCHEMA);write_batch(db,fixture["batches"][0])
@@ -271,14 +315,13 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                     await page.wait_for_function("window.probe && (window.probe.ready || window.probe.error)",timeout=15000)
                     if await page.evaluate("window.probe.error"):raise RuntimeError(await page.evaluate("window.probe.error"))
                     pages.append(page)
-                    browser_clocks.append(dict(before=await browser_clock_probe(page)))
+                    browser_clocks.append(dict(before=await browser_clock_probe(page),during=[]))
             started=time.perf_counter();start_epoch=now();window_start=start_epoch+lo;window_end=start_epoch+hi;cpu0=cpu1=0
-            warmed_rss=None
+            c=monitor.cpu_times();cpu0=c.user+c.system;cpu_started=time.perf_counter()
+            warmed_rss=monitor.memory_info().rss/2**20;rss.append(warmed_rss)
             for b in fixture["batches"][1:]:
                 tick=b["tick"];deadline=started+tick/1000
                 await asyncio.sleep(max(0,deadline-time.perf_counter()))
-                if tick==lo+STEP:
-                    c=monitor.cpu_times();cpu0=c.user+c.system;warmed_rss=monitor.memory_info().rss/2**20;rss.append(warmed_rss)
                 before=now();write_batch(db,b);after=now();clock_commits[tick]=after
                 if lo<tick<=hi:
                     lags.append(max(0,(time.perf_counter()-deadline)*1000))
@@ -306,8 +349,15 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                     live.update(phase="warm-up" if tick<=lo else "measurement" if tick<=hi else "recovery",
                                 samples=live_samples)
                     atomic_json(folder.parents[1]/"live.json",live)
+                if tick==lo:
+                    c=monitor.cpu_times();cpu0=c.user+c.system;cpu_started=time.perf_counter()
+                    warmed_rss=monitor.memory_info().rss/2**20;rss.append(warmed_rss)
+                if lo<tick<=hi and (tick==lo+STEP or (tick-lo)%5000==0) and not any(not t.done() for t in clock_tasks):
+                    clock_tasks.append(asyncio.create_task(sample_during(pages,browser_clocks,tick)))
                 if tick==hi:
-                    c=monitor.cpu_times();cpu1=c.user+c.system
+                    c=monitor.cpu_times();cpu1=c.user+c.system;cpu_elapsed=time.perf_counter()-cpu_started
+            replay_end=now()
+            await asyncio.gather(*clock_tasks)
             if live is not None:
                 live["phase"]="drain and validation";atomic_json(folder.parents[1]/"live.json",live)
             last=fixture["batches"][-1]["tick"]
@@ -324,6 +374,16 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                 c=await page.evaluate("window.probe")
                 client_results.append(summarize(c,commits,clock_commits,states,rows_at,lo,hi,True,window_start,window_end,raw_client_samples if export_raw else None))
         finally:
+            for t in clock_tasks:
+                if not t.done():t.cancel()
+            await asyncio.gather(*clock_tasks,return_exceptions=True)
+            # Set a server-side teardown marker BEFORE deliberately closing clients.
+            teardown_at=now()
+            if proc.poll() is None:
+                try:
+                    req=Request(f"http://127.0.0.1:{PORT}/_benchmark/teardown",data=b"",method="POST",headers={"X-Benchmark-Token":stop_token})
+                    with urlopen(req,timeout=3):teardown_marker_ok=True
+                except OSError:pass
             for c in light:
                 with suppress(Exception):await c.stop()
             if browser:await browser.close()
@@ -343,11 +403,14 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
         with gzip.open(folder/"client-samples.json.gz","wt",encoding="utf-8") as stream:
             json.dump(raw_client_samples,stream,separators=(",",":"))
     raw=json.loads(met.read_text())
+    failure_events=classify_failure_phases(raw["failure_events"],start_epoch,window_start,window_end,replay_end,teardown_at)
+    unexpected=sum(not e["expected"] for e in failure_events)
+    clock=clock_quality(browser_clocks)
     samples=[x for x in raw["samples"] if window_start<=x["startedAt"]<window_end]
     incremental=[x for x in samples if not x["full"]]
     full=[x for x in samples if x["full"]]
     expected_count=RATES[fixture["profile"]]*fixture["measure"]//60
-    correct=(correct_final and len(commits)==expected_count and len(client_results)==clients_n and raw["failures"]==0 and
+    correct=(correct_final and len(commits)==expected_count and len(client_results)==clients_n and teardown_marker_ok and raw["failures"]==unexpected==0 and
              all(not c["missing"] and not c["gaps"] and not c["error"] and not c["alert_transition_mismatch_batches"] and not c["intermediate_row_mismatch_batches"] for c in client_results)
              and bool(samples) and all(c["rendered_delta_count"]>0 for c in client_results if c["browser"]))
     result=dict(stack=stack,profile=fixture["profile"],seed=fixture["seed"],fixture_sha256=fixture_hash,
@@ -362,12 +425,14 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                 measured_poll_count=len(samples),full_poll_count=len(full),
                 measurement_start_epoch_ms=window_start,measurement_end_epoch_ms=window_end,
                 browser_clock_offset_probes=browser_clocks,
-                clock_note="Cross-process epoch timings are unadjusted; inspect browser clock offset bounds and negative samples.",
+                clock_quality=clock,
+                clock_note="Cross-process epoch timings are unadjusted; probe consistency is diagnostic only. Invalid or missing bounds preclude cross-clock ranking.",
                 cache_rules_projection_ms=dist([s["apply"] for s in samples]),
                 peak_sampled_rss_mib=round(max(rss),2),startup_preclient_rss_mib=round(idle_rss,2),warmup_end_rss_mib=round(warmed_rss,2),
-                cpu_percent_one_core=round(100*(cpu1-cpu0)/fixture["measure"],2),
+                cpu_percent_one_core=round(100*(cpu1-cpu0)/cpu_elapsed,2),cpu_sample_elapsed_seconds=cpu_elapsed,
                 max_sampled_queue=max((s["depth"] for s in samples),default=None),
-                writer_lag_ms=dist(lags),backend_failures=raw["failures"],client_results=client_results,
+                writer_lag_ms=dist(lags),backend_failures=unexpected,backend_failure_events=failure_events,
+                expected_teardown_disconnects=sum(e["expected"] for e in failure_events),teardown_marker_ok=teardown_marker_ok,client_results=client_results,
                 raw_client_samples_exported=export_raw)
     (folder/"report.json").write_text(json.dumps(result,indent=2))
     def worst(key,p="p95"):
@@ -387,7 +452,8 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
     compact["median_lightweight_payload_bytes"]=statistics.median([c["received_payload_bytes_measured"] for c in client_results if not c["browser"]]) if any(not c["browser"] for c in client_results) else None
     compact["min_browser_render_correlation_pct"]=min((c["measured_children_render_correlation_pct"] for c in client_results if c["browser"]),default=None)
     compact["total_revision_gaps"]=sum(c["gaps"] for c in client_results)
-    compact["max_browser_clock_probe_round_trip_ms"]=max((v["round_trip_ms"] for x in browser_clocks for v in x.values()),default=None)
+    compact["max_browser_clock_probe_round_trip_ms"]=clock["max_round_trip_ms"]
+    compact["worst_lightweight_t3"]={p:max((c["delta_ready_to_received_ms"][p] for c in client_results if not c["browser"] and c["delta_ready_to_received_ms"][p] is not None),default=None) for p in ("p50","p95","p99","max")}
     print("TRIAL "+json.dumps(compact,separators=(",",":")),flush=True)
     return compact
 
@@ -398,7 +464,7 @@ async def main(args):
     out=Path(args.output).resolve();out.mkdir(parents=True,exist_ok=False)
     server=http.server.ThreadingHTTPServer(("127.0.0.1",UI),functools.partial(Quiet,directory=str(HERE/"ui-dist")))
     threading.Thread(target=server.serve_forever,daemon=True).start()
-    summary=dict(method="matched three-stack replay",commit=os.environ.get("BENCHMARK_SOURCE_REVISION") or subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),python=sys.version,dotnet=subprocess.check_output(["dotnet","--version"],text=True).strip(),
+    summary=dict(method="matched three-stack replay",ui_revision="ag-grid-32.3.3-async25",measurement_revision="phase-clock-v3",commit=os.environ.get("BENCHMARK_SOURCE_REVISION") or subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),python=sys.version,dotnet=subprocess.check_output(["dotnet","--version"],text=True).strip(),
                  platform=sys.platform,logical_cpus=os.cpu_count(),total_trials=len(args.profiles)*len(args.sessions)*args.repetitions*len(STACKS),results=[])
     live=dict(phase="starting",total_trials=summary["total_trials"],samples=[])
     atomic_json(out/"summary.json",summary)
@@ -423,7 +489,15 @@ async def main(args):
                         for stack in order:
                             live.update(phase="connecting",stack=stack,profile=profile,seed=seed,sessions=sessions,samples=[])
                             atomic_json(out/"live.json",live)
-                            result=await trial(stack,fixture,fingerprint,sessions,args.browsers,args.poll_ms,case/stack,pw,states,final,rows_at,live if args.monitor else None,args.raw_samples)
+                            try:
+                                result=await trial(stack,fixture,fingerprint,sessions,args.browsers,args.poll_ms,case/stack,pw,states,final,rows_at,live if args.monitor else None,args.raw_samples)
+                            except BaseException as exc:
+                                result=dict(stack=stack,profile=profile,seed=seed,fixture_sha256=fingerprint,
+                                    sessions=sessions,browsers=args.browsers,poll_ms=args.poll_ms,
+                                    measured_seconds=args.seconds,offered_per_minute=RATES[profile],
+                                    correct=False,status="incomplete",error_type=type(exc).__name__)
+                                retain_incomplete(case/stack,summary,out,result)
+                                raise
                             summary["results"].append(result)
                             atomic_json(out/"summary.json",summary)
                             live["phase"]="trial complete";atomic_json(out/"live.json",live)

@@ -35,3 +35,7 @@ Python and .NET timers are native monotonic high-resolution elapsed timers (not 
 ## Verification and limitations
 
 The exact oracle fixes the prior gap where only final numeric rows were verified; live per-client intermediate changed rows are now checked at each observed tick. Source replay remains append-only; in-place corrections tested via direct engine fixture, not source adapter end-to-end. Intermediate transitions entirely between polls are not guaranteed observed. Timing overhead differs across runtime APIs; no claim of perfect measurement identity. Current smoke trial is not production acceptance or proof of maximum capacity. Dedicated recovery metrics, true warmed idle/cache-slope and GC profiles remain outstanding. Original full application and prior raw results unchanged.
+
+## Revision 3 — audit corrections
+
+See the matched-stack README for phase-aware failure journal, expected teardown disconnect contract, actual monotonic CPU denominator, before/during/after browser clock probes and matched-group clock-quality filtering. Missing probes are unavailable, not calibrated. The diagnostic threshold is 5 ms maximum best-probe RTT and mutually intersecting observed offset bounds; it is not proof of clock synchronization. No raw latency correction or changes to business calculation rules. Historical conventional-cache/HTML-table evidence remains separate.

@@ -9,6 +9,7 @@ if(args.Length==2 && args[0]=="--parity"){
     Parity.Run(args[1]);
     return;
 }
+if(args.Length==1 && args[0]=="--failure-test"){FailureEvidence.Test();return;}
 var mode=Environment.GetEnvironmentVariable("TRANSPORT")??"ws";
 var builder=WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
@@ -21,7 +22,10 @@ var engine=new Engine();
 var queue=Channel.CreateBounded<Delta>(new BoundedChannelOptions(64){SingleReader=true,SingleWriter=true});
 var sockets=new ConcurrentDictionary<Guid,WebSocket>();
 var metrics=new List<object>();
-int failures=0;
+var failureEvents=new ConcurrentQueue<FailureEvidence>();
+int tearingDown=0;
+void RecordFailure(string operation,long revision,Exception e,bool disconnected=false)=>
+    failureEvents.Enqueue(FailureEvidence.Create(operation,revision,mode,e,Volatile.Read(ref tearingDown)!=0,disconnected));
 Snapshot snapshot=engine.Snapshot;
 var json=new JsonSerializerOptions(JsonSerializerDefaults.Web);
 double Epoch()=>(DateTimeOffset.UtcNow.Ticks-DateTimeOffset.UnixEpoch.Ticks)/10000.0;
@@ -29,6 +33,11 @@ app.MapGet("/health",()=>new{ready=Volatile.Read(ref snapshot).Revision>0});
 app.MapGet("/snapshot",()=>Volatile.Read(ref snapshot));
 // Local benchmark control only, not an application endpoint. The runner supplies a per-trial token.
 var stopToken=Environment.GetEnvironmentVariable("BENCHMARK_STOP_TOKEN");
+app.MapPost("/_benchmark/teardown",(HttpContext context)=>{
+    if(string.IsNullOrEmpty(stopToken)||context.Request.Headers["X-Benchmark-Token"].ToString()!=stopToken)
+        return Results.StatusCode(403);
+    Interlocked.Exchange(ref tearingDown,1);return Results.Ok();
+});
 app.MapPost("/_benchmark/stop",(HttpContext context)=>{
     if(string.IsNullOrEmpty(stopToken)||context.Request.Headers["X-Benchmark-Token"].ToString()!=stopToken)
         return Results.StatusCode(403);
@@ -66,7 +75,7 @@ var ingest=Task.Run(async()=>{
             await Task.Delay(int.Parse(Environment.GetEnvironmentVariable("POLL_MS")??"100"),stop);
         }
     }catch(OperationCanceledException)when(stop.IsCancellationRequested){}
-    catch(Exception e){Interlocked.Increment(ref failures);Console.Error.WriteLine(e);app.Lifetime.StopApplication();}
+    catch(Exception e){RecordFailure("ingestion",Volatile.Read(ref snapshot).Revision,e);Console.Error.WriteLine(e);app.Lifetime.StopApplication();}
     finally{queue.Writer.TryComplete();}
 });
 var publish=Task.Run(async()=>{
@@ -80,19 +89,23 @@ var publish=Task.Run(async()=>{
                     byte[] bytes=JsonSerializer.SerializeToUtf8Bytes(delta,json);
                     await Task.WhenAll(sockets.ToArray().Select(async entry=>{
                         try{await entry.Value.SendAsync(bytes.AsMemory(),WebSocketMessageType.Text,true,timeout.Token);}
-                        catch(Exception)when(!stop.IsCancellationRequested){
-                            Interlocked.Increment(ref failures);sockets.TryRemove(entry.Key,out _);entry.Value.Abort();
+                        catch(OperationCanceledException)when(stop.IsCancellationRequested){}
+                        catch(Exception e){
+                            bool closed=!sockets.ContainsKey(entry.Key)||entry.Value.State!=WebSocketState.Open;
+                            RecordFailure("publication",delta.Revision,e,closed&&(e is WebSocketException||e is ObjectDisposedException));
+                            sockets.TryRemove(entry.Key,out _);entry.Value.Abort();
                         }
                     }));
                 }
-            }catch(Exception)when(!stop.IsCancellationRequested){Interlocked.Increment(ref failures);}
+            }catch(OperationCanceledException)when(stop.IsCancellationRequested){}
+            catch(Exception e){RecordFailure("publication",delta.Revision,e);}
         }
     }catch(OperationCanceledException)when(stop.IsCancellationRequested){}
 });
 try{await app.RunAsync();}
 finally{
     await Task.WhenAll(ingest,publish);
-    File.WriteAllText(Environment.GetEnvironmentVariable("METRICS_PATH")!,JsonSerializer.Serialize(new{samples=metrics,failures},json));
+    File.WriteAllText(Environment.GetEnvironmentVariable("METRICS_PATH")!,JsonSerializer.Serialize(new{samples=metrics,failures=failureEvents.Count(e=>!e.expected),failure_events=failureEvents.ToArray()},json));
     source.Dispose();
 }
 public sealed class MonitorHub:Hub {}
