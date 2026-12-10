@@ -4,8 +4,8 @@ This is a public, independent educational project. Never add actual company data
 
 ## Workflow
 - Read the versioned design in docs/ before implementation.
-- Work on a topic branch; do not commit feature changes directly to main.
-- Use small, coherent Conventional Commits. Avoid force pushes. Open pull requests and leave merging to review.
+- Work on the appropriate long-lived component branch: `backend`, `frontend`, or `data-simulator`. Use pull requests into `integrated-testing`, then into `main` after full CI and review. Never commit feature changes directly to `main`.
+- Use small, coherent Conventional Commits and non-squash merges (or fast-forward updates where appropriate) to preserve shared ancestry. Avoid force pushes. Synchronize component branches from integrated-testing before starting new work; resolve contract changes jointly. Do not merge unreviewed changes.
 - Include scope, testing evidence, assumptions, limitations and migration notes in PRs.
 - Do not overwrite existing code or change upstream data without explicit agreement.
 

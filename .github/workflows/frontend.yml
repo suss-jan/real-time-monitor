@@ -2,13 +2,14 @@ name: Frontend checks
 
 on:
   pull_request:
+    branches: ['integrated-testing']
     paths:
       - 'frontend/**'
       - 'contracts/**'
       - '.github/workflows/frontend.yml'
   push:
     branches:
-      - 'feature/frontend-foundation'
+      - 'frontend'
     paths:
       - 'frontend/**'
       - 'contracts/**'

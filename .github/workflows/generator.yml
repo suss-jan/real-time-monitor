@@ -1,9 +1,10 @@
 name: Synthetic generator checks
 on:
   pull_request:
+    branches: ['integrated-testing']
     paths: ['data-generator/**', '.github/workflows/generator.yml']
   push:
-    branches: ['feature/data-generator-v2']
+    branches: ['data-simulator']
     paths: ['data-generator/**', '.github/workflows/generator.yml']
 permissions:
   contents: read

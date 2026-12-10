@@ -26,6 +26,10 @@ VITE_MONITOR_MODE=live npm run dev
 
 Requires Python 3.11+, .NET 10 SDK and Node 22.12+. PowerShell: set `$env:VITE_MONITOR_MODE="live"` before running npm, and use `"$PWD/demo.db"` for the database path. Open the Vite URL printed in the terminal. Mock mode is the default when the environment variable is absent.
 
+## Branch workflow
+
+`main` is the stable reviewed baseline. Develop in `backend`, `frontend` or `data-simulator`, integrate through `integrated-testing`, and promote after full CI and review. Each branch contains the complete monorepo. See [Contributing](CONTRIBUTING.md) for the workflow.
+
 ## Architecture and development
 - [HTML design prototype v0.4](docs/frontend/algo-monitoring-v0.4.html) — download and open locally.
 - [Architecture v0.4](docs/architecture/v0.4.md) · [Frontend](docs/frontend/v0.4.md) · [Domain glossary](docs/domain/glossary.md) · [Contracts](contracts/README.md)

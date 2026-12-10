@@ -1,10 +1,10 @@
 name: Local end-to-end integration
 on:
   pull_request:
-    paths: ['frontend/**', 'backend/**', 'data-generator/**', 'contracts/**', '.github/workflows/integration.yml']
+    branches: ['main']
   push:
-    branches: ['feature/live-integration', 'refactor/algo-monitoring-foundation']
-    paths: ['frontend/**', 'backend/**', 'data-generator/**', 'contracts/**', '.github/workflows/integration.yml']
+    branches: ['integrated-testing', 'main']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
