@@ -1,7 +1,7 @@
 name: Local end-to-end integration
 on:
   pull_request:
-    branches: ['main']
+    branches: ['main', 'integrated-testing']
   push:
     branches: ['integrated-testing', 'main']
   workflow_dispatch:

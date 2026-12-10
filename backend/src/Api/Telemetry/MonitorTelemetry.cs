@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using Monitoring.Application.Services;
 
 namespace Monitoring.Api.Telemetry;
 
@@ -17,7 +18,7 @@ public sealed class MonitorTelemetry : IDisposable
     public Counter<long> ChangedRows { get; }
     public Counter<long> Failures { get; }
     private long _lastSuccess;
-    public MonitorTelemetry()
+    public MonitorTelemetry(PublicationBuffer buffer)
     {
         PollDuration = _meter.CreateHistogram<double>("monitor.source.poll.duration", "ms");
         ApplyDuration = _meter.CreateHistogram<double>("monitor.state.apply.duration", "ms");
@@ -28,6 +29,7 @@ public sealed class MonitorTelemetry : IDisposable
         ChangedRows = _meter.CreateCounter<long>("monitor.changed.rows");
         Failures = _meter.CreateCounter<long>("monitor.failures");
         _meter.CreateObservableGauge("monitor.source.ready", () => IsReady ? 1 : 0);
+        _meter.CreateObservableGauge("monitor.publication.queue.depth", () => buffer.Count);
     }
     public void MarkSuccess() => Interlocked.Exchange(ref _lastSuccess, Stopwatch.GetTimestamp());
     public bool IsReady
