@@ -68,16 +68,18 @@ const columns=[
     {field:"shortfall",headerName:"Shortfall (pp)",valueFormatter:p=>p.value?.toFixed(2)??"—"},
     {field:"open",headerName:"Status",sort:"desc",sortIndex:0,valueFormatter:p=>p.value?"Open":"Normal"}
 ];
-const defaults={flex:1,minWidth:90,sortable:true,resizable:true,filter:true};
+// Explicit display types: inferred boolean cells use a checkbox renderer rather than status text.
+const defaults={flex:1,minWidth:90,sortable:true,resizable:true,filter:true,cellDataType:false};
 const getRowId=p=>p.data.id;
 const onGridReady=e=>{grid=e.api;connect();};
 
 // Verify real, currently visible cells, excluding the virtualization buffer.
 // A matching React header alone does not prove an AG Grid transaction rendered.
 function visibleRows(view){
-    if(grid.getDisplayedRowCount()!==view.count)return null;
+    const mismatch=reason=>{probe.lastGridMismatch=reason;return null;};
+    if(grid.getDisplayedRowCount()!==view.count)return mismatch("displayed row count");
     const viewport=document.querySelector(".ag-body-viewport");
-    if(!viewport||viewport.clientHeight===0)return null;
+    if(!viewport||viewport.clientHeight===0)return mismatch("grid viewport unavailable");
     const top=viewport.scrollTop;
     const first=Math.floor(top/34);
     const last=Math.min(view.count-1,Math.ceil((top+viewport.clientHeight)/34)-1);
@@ -85,14 +87,16 @@ function visibleRows(view){
     for(let i=first;i<=last;i++){
         const data=grid.getDisplayedRowAtIndex(i)?.data;
         const row=document.querySelector('.ag-center-cols-container .ag-row[row-index="'+i+'"]');
-        if(!data||!row||rows.get(data.id)!==data)return null;
+        if(!data||!row||rows.get(data.id)!==data)return mismatch("row "+i+" absent or stale");
         const expected={id:data.id,expected:String(data.expected),generated:String(data.generated),
             shortfall:data.shortfall?.toFixed(2)??"—",open:data.open?"Open":"Normal"};
         for(const [field,value] of Object.entries(expected)){
-            if(row.querySelector('[col-id="'+field+'"]')?.textContent.trim()!==value)return null;
+            const actual=row.querySelector('[col-id="'+field+'"]')?.textContent.trim();
+            if(actual!==value)return mismatch("row "+i+" "+field+": expected "+value+", observed "+actual);
         }
         visible.push({id:data.id,open:data.open});
     }
+    probe.lastGridMismatch=null;
     return visible;
 }
 function App(){
@@ -107,7 +111,7 @@ function App(){
             const visible=marker?.textContent===String(view.revision)?visibleRows(view):null;
             if(visible===null){
                 if(++attempts<8)requestAnimationFrame(check);
-                else probe.error="AG Grid DOM did not match applied revision "+view.revision;
+                else probe.error="AG Grid DOM did not match applied revision "+view.revision+": "+(probe.lastGridMismatch??"header revision");
                 return;
             }
             const committed=now();

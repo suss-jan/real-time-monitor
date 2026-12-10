@@ -10,13 +10,17 @@ import run
 
 class FailureEvidenceTests(unittest.TestCase):
     def test_failed_trial_is_retained(self):
+        self.check_retention(False)
+    def test_failed_trial_after_directory_created(self):
+        self.check_retention(True)
+    def check_retention(self,created):
         with tempfile.TemporaryDirectory() as tmp:
             output=Path(tmp)/'results'
             args=SimpleNamespace(output=str(output),profiles=['normal'],sessions=[20],
                 repetitions=1,seed=42,warmup=1,seconds=3,recovery=0,exception_rate=.1,
                 browsers=1,poll_ms=100,monitor=False,raw_samples=True,parity_report=None)
             async def fail(*positional):
-                # Failure before trial directory creation must also persist.
+                if created:positional[6].mkdir()
                 raise RuntimeError('synthetic failure')
             with patch.object(run,'trial',side_effect=fail), \
                  patch.object(run,'async_playwright') as playwright, \

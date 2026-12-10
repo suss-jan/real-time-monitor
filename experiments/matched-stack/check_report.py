@@ -12,6 +12,7 @@ async def main(path):
         assert await page.locator("#charts .chart").count()>=10
         assert "complete matched" in await page.locator("#coverage").inner_text()
         assert await page.locator("#parityRows tr").count()==4
+        assert await page.locator("#clockWarning").count()==1
         await page.locator("#percentile").select_option("p99")
         assert "T2 P99" in (await page.locator("#head").inner_text()).upper()
         await page.locator("#percentile").select_option("p95")

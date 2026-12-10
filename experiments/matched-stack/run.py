@@ -67,6 +67,11 @@ def classify_failure_phases(events,start,window_start,window_end,replay_end,tear
 def retain_incomplete(folder,summary,out,result):
     # Startup may fail before trial() creates its directory.
     folder.mkdir(parents=True,exist_ok=True)
+    try:
+        journal=json.loads((folder/"backend.json").read_text())
+        result["backend_failure_events"]=journal.get("failure_events",[])
+        result["backend_failures"]=journal.get("failures")
+    except (OSError,ValueError):pass
     atomic_json(folder/"incomplete.json",result)
     summary["results"].append(result)
     atomic_json(out/"summary.json",summary)
@@ -372,7 +377,10 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
             for index,page in enumerate(pages):
                 browser_clocks[index]["after"]=await browser_clock_probe(page)
                 c=await page.evaluate("window.probe")
-                client_results.append(summarize(c,commits,clock_commits,states,rows_at,lo,hi,True,window_start,window_end,raw_client_samples if export_raw else None))
+                browser_result=summarize(c,commits,clock_commits,states,rows_at,lo,hi,True,window_start,window_end,raw_client_samples if export_raw else None)
+                browser_result["last_grid_mismatch"]=c.get("lastGridMismatch")
+                browser_result["signalr_wire_hook_count"]=c.get("signalrWireHookCount",0)
+                client_results.append(browser_result)
         finally:
             for t in clock_tasks:
                 if not t.done():t.cancel()
@@ -452,6 +460,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
     compact["median_lightweight_payload_bytes"]=statistics.median([c["received_payload_bytes_measured"] for c in client_results if not c["browser"]]) if any(not c["browser"] for c in client_results) else None
     compact["min_browser_render_correlation_pct"]=min((c["measured_children_render_correlation_pct"] for c in client_results if c["browser"]),default=None)
     compact["total_revision_gaps"]=sum(c["gaps"] for c in client_results)
+    compact["browser_diagnostics"]=[dict(error=c["error"],last_grid_mismatch=c.get("last_grid_mismatch"),rendered_delta_count=c["rendered_delta_count"],signalr_wire_hook_count=c.get("signalr_wire_hook_count")) for c in client_results if c["browser"]]
     compact["max_browser_clock_probe_round_trip_ms"]=clock["max_round_trip_ms"]
     compact["worst_lightweight_t3"]={p:max((c["delta_ready_to_received_ms"][p] for c in client_results if not c["browser"] and c["delta_ready_to_received_ms"][p] is not None),default=None) for p in ("p50","p95","p99","max")}
     print("TRIAL "+json.dumps(compact,separators=(",",":")),flush=True)
