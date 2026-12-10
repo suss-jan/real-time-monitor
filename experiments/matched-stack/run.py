@@ -154,10 +154,10 @@ def compare_rows(actual,expected):
         if r["shortfall"] is not None and not math.isclose(r["shortfall"],e["shortfall"],abs_tol=1e-9):return False
     return True
 
-def summarize(c,commits,states,lo,hi,is_browser):
-    ids=set();source=[];delivery=[];render=[];end=[];frames=[];alert_latency=[];errors=0
+def summarize(c,commits,clock_commits,states,lo,hi,is_browser):
+    ids=set();source=[];delivery=[];render=[];end=[];frames=[];alert_latency=[];alert_render=[];alert_observations={};errors=0
     current=states[c["initialTick"]].copy()
-    previous_revision=c["initialRevision"]
+    previous_tick=c["initialTick"]
     events={e["revision"]:e for e in c["events"]}
     for e in c["events"]:
         expected=states[e["tick"]]
@@ -165,8 +165,19 @@ def summarize(c,commits,states,lo,hi,is_browser):
         actual={(a["id"],a["state"]) for a in e["alerts"]}
         errors+=int(actual!=expected_changes or len(actual)!=len(e["alerts"]))
         current=expected
-        previous_revision=e["revision"]
-        if lo<e["tick"]<=hi:delivery.append(e["at"]-e["readyAt"])
+        if lo<e["tick"]<=hi:
+            delivery.append(e["at"]-e["readyAt"])
+            # Last observable change before this poll, conditional on a net transition.
+            for p,state in actual & expected_changes:
+                wanted=state=="Open"
+                onset=e["tick"]
+                while onset>previous_tick+STEP and (p in states[onset-STEP])==wanted:
+                    onset-=STEP
+                if onset in clock_commits:
+                    t=clock_commits[onset]
+                    alert_latency.append(e["at"]-t)
+                    alert_observations[(e["revision"],p,wanted)]=t
+        previous_tick=e["tick"]
         for key in e["children"]:
             if key in commits and key not in ids:
                 ids.add(key)
@@ -176,6 +187,9 @@ def summarize(c,commits,states,lo,hi,is_browser):
         if not e:continue
         if lo<r["tick"]<=hi:
             render.append(r["committed"]-e["at"])
+            for visible in r.get("visible",[]):
+                key=(r["revision"],visible["id"],visible["open"])
+                if key in alert_observations:alert_render.append(r["committed"]-alert_observations[key])
             for key in e["children"]:
                 if key in commits:end.append(r["committed"]-commits[key][1])
     for fr in c.get("frames",[]):
@@ -187,6 +201,8 @@ def summarize(c,commits,states,lo,hi,is_browser):
                 source_commit_to_mapped_ms=dist(source),delta_ready_to_received_ms=dist(delivery),
                 received_to_visible_dom_ms=dist(render),source_commit_to_visible_dom_ms=dist(end),
                 received_to_next_frame_opportunity_ms=dist(frames),
+                observed_alert_transition_to_receipt_ms=dist(alert_latency),
+                observed_alert_transition_to_visible_row_ms=dist(alert_render),
                 measured_delta_count=received,rendered_delta_count=len(render))
 
 async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,states,final):
@@ -200,7 +216,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
     else:
         cmd=["dotnet",str(HERE/"dotnet/bin/Release/net10.0/Matched.dll"),"--urls",f"http://127.0.0.1:{PORT}"]
         cwd=HERE/"dotnet"
-    light=[];pages=[];browser=None;proc=None;client_results=[];commits={};rss=[];lags=[]
+    light=[];pages=[];browser=None;proc=None;client_results=[];commits={};clock_commits={};rss=[];lags=[]
     lo=fixture["warm"]*1000;hi=(fixture["warm"]+fixture["measure"])*1000
     with closing(sqlite3.connect(dbfile)) as db,(folder/"backend.log").open("w") as log:
         db.execute("PRAGMA journal_mode=WAL");db.execute("PRAGMA synchronous=NORMAL")
@@ -228,7 +244,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                 await asyncio.sleep(max(0,deadline-time.perf_counter()))
                 if tick==lo+STEP:
                     c=monitor.cpu_times();cpu0=c.user+c.system;rss.append(monitor.memory_info().rss/2**20)
-                before=now();write_batch(db,b);after=now()
+                before=now();write_batch(db,b);after=now();clock_commits[tick]=after
                 if lo<tick<=hi:
                     lags.append(max(0,(time.perf_counter()-deadline)*1000))
                     commits.update((row[0],(before,after)) for row in b["child"])
@@ -243,10 +259,10 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
             else:raise RuntimeError("final clock not applied")
             await asyncio.sleep(1)
             correct_final=compare_rows(snap["rows"],final)
-            for c in light:client_results.append(summarize(c.result(),commits,states,lo,hi,False))
+            for c in light:client_results.append(summarize(c.result(),commits,clock_commits,states,lo,hi,False))
             for page in pages:
                 c=await page.evaluate("window.probe")
-                client_results.append(summarize(c,commits,states,lo,hi,True))
+                client_results.append(summarize(c,commits,clock_commits,states,lo,hi,True))
         finally:
             for c in light:
                 with suppress(Exception):await c.stop()
@@ -277,6 +293,8 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
     compact={k:v for k,v in result.items() if k!="client_results"}
     compact.update(worst_t1_p95=worst("source_commit_to_mapped_ms"),worst_t3_p95=worst("delta_ready_to_received_ms"),
                    worst_t4_p95=worst("received_to_visible_dom_ms"),worst_e2e_p95=worst("source_commit_to_visible_dom_ms"),
+                   worst_alert_receipt_p95=worst("observed_alert_transition_to_receipt_ms"),
+                   worst_alert_visible_p95=worst("observed_alert_transition_to_visible_row_ms"),
                    missing=sum(c["missing"] for c in client_results),alert_mismatches=sum(c["alert_transition_mismatch_batches"] for c in client_results))
     print("TRIAL "+json.dumps(compact,separators=(",",":")),flush=True)
     return compact
@@ -288,7 +306,7 @@ async def main(args):
     out=Path(args.output).resolve();out.mkdir(parents=True,exist_ok=False)
     server=http.server.ThreadingHTTPServer(("127.0.0.1",UI),functools.partial(Quiet,directory=str(HERE/"ui-dist")))
     threading.Thread(target=server.serve_forever,daemon=True).start()
-    summary=dict(method="matched three-stack replay",python=sys.version,dotnet=subprocess.check_output(["dotnet","--version"],text=True).strip(),
+    summary=dict(method="matched three-stack replay",commit=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),python=sys.version,dotnet=subprocess.check_output(["dotnet","--version"],text=True).strip(),
                  platform=sys.platform,logical_cpus=os.cpu_count(),results=[])
     try:
         async with async_playwright() as pw:

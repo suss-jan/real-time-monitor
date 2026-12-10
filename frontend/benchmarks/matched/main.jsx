@@ -7,7 +7,10 @@ const backend=params.get("backend");
 const transport=params.get("transport");
 const now=()=>performance.timeOrigin+performance.now();
 const probe=window.probe={ready:false,error:null,events:[],renders:[],frames:[],gaps:0,duplicates:0,initialRevision:null,initialTick:null};
-let revision=null,rows=new Map(),pending=[],updateView=null;
+let revision=null,rows=new Map(),pending=[],updateView=null,wireAt=0;
+class TimedWebSocket extends WebSocket {
+    constructor(...args){super(...args);this.addEventListener("message",()=>{wireAt=now();});}
+}
 function receive(delta,at){
     if(revision===null){pending.push([delta,at]);return;}
     if(delta.revision<=revision){probe.duplicates++;return;}
@@ -24,9 +27,9 @@ async function connect(){
     try{
         if(transport==="signalr"){
             const c=new HubConnectionBuilder().withUrl(backend+"/hub",{
-                transport:HttpTransportType.WebSockets,skipNegotiation:true
+                transport:HttpTransportType.WebSockets,skipNegotiation:true,WebSocket:TimedWebSocket
             }).configureLogging(LogLevel.Error).build();
-            c.on("Delta",d=>receive(d,now()));c.onclose(e=>{probe.error=String(e||"Connection closed");});
+            c.on("Delta",d=>receive(d,wireAt||now()));c.onclose(e=>{probe.error=String(e||"Connection closed");});
             await c.start();
         }else{
             const ws=new WebSocket(backend.replace(/^http/,"ws")+"/ws");
@@ -54,7 +57,7 @@ function App(){
         const marker=document.getElementById("revision");
         if(marker.textContent!==String(view.revision)){probe.error="DOM revision mismatch";return;}
         const committed=now();
-        probe.renders.push({revision:view.revision,tick:view.tick,at:view.at,committed,open:view.open});
+        probe.renders.push({revision:view.revision,tick:view.tick,at:view.at,committed,open:view.open,visible:view.visible.map(r=>({id:r.id,open:r.open}))});
         requestAnimationFrame(()=>probe.frames.push({revision:view.revision,tick:view.tick,at:now()}));
     },[view]);
     return <><header>Revision <strong id="revision">{view.revision}</strong> · Targets {view.count} · Open alerts <strong>{view.open}</strong></header>

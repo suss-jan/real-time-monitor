@@ -23,6 +23,7 @@ jobs:
           node-version: '22'
       - run: pip install -r experiments/matched-stack/requirements.txt
       - run: python -m playwright install --with-deps chromium
+      - run: python experiments/matched-stack/test_fixture.py
       - run: bash experiments/matched-stack/build.sh
       - run: python experiments/matched-stack/run.py --profiles peak --sessions 30 --repetitions 1 --warmup 3 --seconds 6 --browsers 1 --output benchmark-results/matched-ci
       - uses: actions/upload-artifact@v4

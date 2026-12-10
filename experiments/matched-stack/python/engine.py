@@ -45,6 +45,9 @@ class Engine:
         self.tick=-1
         self.revision=0
         self.snapshot={"revision":0,"tick":0,"rows":[]}
+    def target(self,key):
+        if key not in self.targets:self.targets[key]=Target()
+        return self.targets[key]
     def apply(self,tick,tables):
         parents,schedules,children=tables
         if tick<self.tick:
@@ -59,12 +62,12 @@ class Engine:
                     raise ValueError("invalid observation")
                 claims[key]=p
         for key,qty in parents:
-            t=self.targets.setdefault(key,Target())
+            t=self.target(key)
             if t.qty!=qty:
                 t.qty=qty;dirty.add(key)
         for records,owners,is_schedule in ((schedules,self.schedule_owners,True),(children,self.owners,False)):
             for key,p,at,qty in records:
-                t=self.targets.setdefault(p,Target())
+                t=self.target(p)
                 entries=t.schedules if is_schedule else t.children
                 old=entries.get(key)
                 if old==(at,qty): continue

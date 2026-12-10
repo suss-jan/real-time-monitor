@@ -1,0 +1,53 @@
+# Matched backend benchmark
+
+Three stacks: Python/FastAPI native WebSocket; .NET minimal host native WebSocket; same .NET host and engine using SignalR. Run sequentially on one machine. A single workload fixture is generated and stored per case and repetition with SHA-256; every stack replays it into a fresh WAL SQLite DB. No external source required.
+
+## Local execution (macOS / Linux)
+
+Prerequisites: .NET 10 SDK, Node 22.12+, Python 3.11–3.12, Git, permission to install dependencies, sufficient free RAM/disk. On a Mac, use native ARM64 runtimes consistently; keep power/thermal conditions stable, close heavy applications, and compare only runs on the same machine. Windows graceful shutdown/metrics export not yet verified. Use an approved environment and do not import actual source data.
+
+From a local checkout of this branch:
+
+```bash
+python3 -m venv .venv-matched
+source .venv-matched/bin/activate
+python -m pip install -r experiments/matched-stack/requirements.txt
+python -m playwright install chromium
+bash experiments/matched-stack/build.sh
+python experiments/matched-stack/test_fixture.py
+```
+
+Quick sanity run (three stacks, 30 sessions, one real browser, 500 measured WorkOrders per stack):
+```bash
+python experiments/matched-stack/run.py --profiles peak --sessions 30 --repetitions 1 --warmup 3 --seconds 6 --browsers 1
+```
+
+Full plan (72 trials; roughly two hours or longer depending on machine, browser startup and recovery phases):
+```bash
+python experiments/matched-stack/run.py --profiles normal high peak burst --sessions 20 30 --repetitions 3 --seed 42 --warmup 20 --seconds 60 --recovery 60 --poll-ms 100 --browsers 1
+```
+
+Use `--browsers 2` for two independent Chromium contexts and the remaining lightweight consumers; total connected sessions stays constant. Use `--poll-ms 50` for a separate paired experiment. Use `--exception-rate 0` for an all-on-time workload, or a higher probability for exception-heavy generation. Use a separate output directory for each run. The script rejects existing output directories and does not modify the application's demo DB. Ports 5080 and 5188 must be free. On Linux CI install Playwright system dependencies via `python -m playwright install --with-deps chromium`.
+
+Output: `benchmark-results/matched-<timestamp>/summary.json`, per-trial report, backend metric samples/log, fixture and source DB. SHA-256 fingerprint and seed recorded in reports. A nonzero exit means at least one correctness gate failed or the runner encountered an error; do not use failed trials for selection.
+
+## Scope
+
+This deliberately matched slice uses the same three-table source contract, integer business clock, per-minute cumulative allocation, exact child counts, deterministic quantities and parent-level lateness clusters, one schedule point per child, 20 children per parent (last group can be shorter), global due heap, identity dictionaries, correction replacement, 10 pp shortfall threshold, open/clear transitions, same snapshot and delta fields, bounded 64-message publication FIFO. It differs from the original full reference application: no optional enrichment, full order drill-down, historical queries, authentication or durable alert store. Identical React production probe renders a stable 30-row table with open alerts first, revision and counts. No claim of full application UI parity.
+
+All three stacks are compared sequentially and trial order rotates by repetition. Each repetition uses seed 42+r by default. The fixture itself is reused, not regenerated independently. All rates refer to measured child records; source facts also include parents and schedules. Warm-up 20 s, measurement 60 s; burst begins after high-rate warm-up and recovers at high rate for 60 s. Fixed 100 ms pacing and default 100 ms poll delay after work; full reconciliation every 30 s. Both engines use local monotonic timers for query and state-processing durations, epoch timestamps for cross-process measurements. Commit return is an approximation; signed negative samples are retained and counted. Clock stability and browser/client saturation require review.
+
+## Timing and correctness
+
+- T1: SQLite commit return → mapped batch returned; per child first occurrence.
+- Query: SQL transaction, clock/cursor read, mapping; per poll.
+- T2: validate, cache updates, due quantities, schedule rule, alert lifecycle, changed rows and snapshot/delta construction; per poll.
+- T3: delta ready → wire receive; per revision per client. Includes FIFO, JSON serialization, protocol/transport. Browser SignalR uses a native WebSocket receive-time hook; inspect actual runtime support.
+- T4: wire receive → React layout effect after matching DOM revision; includes parse, state/store, render and DOM commit. Next animation frame opportunity recorded separately, not physical screen paint. React may coalesce intermediate revisions; report received/rendered sample counts.
+- End-to-end: source commit return → visible revision DOM commit for matched children in that revision. Does not prove every child is individually shown; the UI shows parent aggregates.
+- Alert transition latency: independent fixture's last observable state transition before a poll → receipt of the matching net transition; DOM metric only where that target and state are visible in the committed table. Transitions entirely between polls are not guaranteed observed.
+- CPU/RSS sampled for backend process, startup idle before load, peak sampled in measurement. Not a controlled heap allocation or warmed idle test.
+- Client report: missing children, revision gaps, duplicate revisions, per-observed-tick open/clear transition validation against independent brute-force oracle, final snapshot quantity/state validation. Whole-session replay is tracked, but measurement-window child counts are the correctness gate. The harness compares observable net transitions, not all intermediate transitions between polls.
+- Recovery/source failure, full UI, exact payload byte comparison, long soak, separate host clock calibration and production source adapters are not yet covered. Do not equate a smoke test with the full matrix.
+
+See `docs/performance/MATCHED_STACK_PROTOCOL.md` for the test matrix and diagrams.
