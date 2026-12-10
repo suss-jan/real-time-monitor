@@ -16,6 +16,6 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: '3.12'
-      - run: uv sync
-      - run: uv run python -m unittest discover -s data-generator -v
-      - run: uv run python data-generator/scenario.py --db "${{ runner.temp }}/fictional-demo.db" --orders 24
+      - run: uv sync --locked
+      - run: uv run --locked python -m unittest discover -s data-generator -v
+      - run: uv run --locked python data-generator/scenario.py --db "${{ runner.temp }}/fictional-demo.db" --orders 24

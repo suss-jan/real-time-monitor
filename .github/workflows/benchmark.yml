@@ -21,19 +21,17 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: '3.12'
-      - run: uv sync
-      - name: Capture resolved lock for initial migration
-        run: cat uv.lock
+      - run: uv sync --locked
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: uv run python run.py setup
-      - run: uv run python -m unittest discover -s benchmarks -v
+      - run: uv run --locked python run.py setup
+      - run: uv run --locked python -m unittest discover -s benchmarks -v
       - name: Verify root launcher
-        run: uv run python benchmarks/check_launcher.py
+        run: uv run --locked python benchmarks/check_launcher.py
       - name: Install browser for optional DOM probe
         if: inputs.profile == 'browser'
         run: npx playwright install --with-deps chromium
@@ -41,7 +39,7 @@ jobs:
       - name: Run live workload
         env:
           PROFILE: ${{ inputs.profile || 'smoke' }}
-        run: uv run python run.py benchmark "$PROFILE"
+        run: uv run --locked python run.py benchmark "$PROFILE"
       - name: Build microbenchmarks
         run: dotnet build backend/benchmarks -c Release
       - name: Microbenchmark execution smoke

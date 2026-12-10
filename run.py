@@ -25,7 +25,7 @@ def setup():
     for name in ("uv", "dotnet", NPM, "node"):
         if not shutil.which(name):
             raise RuntimeError(f"Missing prerequisite: {name}")
-    checked(["uv", "sync"])
+    checked(["uv", "sync", "--locked"])
     checked([NPM, "install"], FRONTEND)
     build()
 
