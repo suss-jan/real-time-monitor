@@ -26,7 +26,7 @@ test('backend supplies live snapshot, changing clock, grid detail and alerts', a
   await page.getByRole('link',{name:/Alerts/}).click();
   await expect(page.getByRole('heading',{name:'Alerts',exact:true})).toBeVisible();
   await expect(page.locator('th').filter({hasText:'Clear reason'})).toBeVisible();
-  await expect(page.getByRole('spinbutton',{name:'Release tolerance'})).toHaveCount(0);
+  await expect(page.getByRole('spinbutton',{name:'Schedule tolerance'})).toHaveCount(0);
   await page.getByRole('combobox',{name:'Alert state'}).selectOption('Cleared');
   await page.getByRole('button',{name:'Dark mode'}).click();
   await expect(page.getByRole('button',{name:'Light mode'})).toBeVisible();

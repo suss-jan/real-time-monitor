@@ -54,7 +54,7 @@ export interface TargetDetail {
   workOrders: WorkOrder[];
   schedule: SchedulePoint[];
 }
-export type RuleId = 'release' | 'price';
+export type RuleId = 'schedule-shortfall' | 'price';
 export type AlertClearReason = 'Recovered' | 'NoLongerApplicable';
 export interface Alert {
   alertId: string;

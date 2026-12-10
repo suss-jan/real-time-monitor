@@ -13,7 +13,7 @@ const target: TargetSummary = {
   shortfallPp:30, childCount:1, referencePrice:null, marketPrice:null, priceMovePct:null, adverseMovePct:null,
   totalNotionalUsd:null, monitoringStatus:'Late', openAlertCount:1,
 };
-const alert: Alert = {alertId:'TEST-A:release', targetId:'TEST-A', ruleId:'release', severity:'High',
+const alert: Alert = {alertId:'TEST-A:schedule-shortfall', targetId:'TEST-A', ruleId:'schedule-shortfall', severity:'High',
   state:'Open', observedValue:30, threshold:10, unit:'pp', openedAt:at, changedAt:at};
 const dashboard: Snapshot['dashboard'] = {active:null,total:2,openNotionalUsd:null,totalNotionalUsd:null,
   late:1,atRisk:null,openAlerts:1,evaluated:1,onTrackPct:0,markets:[],strategies:[]};
