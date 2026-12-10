@@ -4,10 +4,11 @@ using Monitoring.Api.Configuration;
 using Monitoring.Api.Telemetry;
 using Monitoring.Application.Interfaces.Inbound;
 using Monitoring.Application.Interfaces.Outbound;
+using Monitoring.Application.Services;
 
 namespace Monitoring.Api.Workers;
 
-public sealed class IngestionWorker(IMonitoringIngestion engine, ISourceReader source, IUpdatePublisher publisher,
+public sealed class IngestionWorker(IMonitoringIngestion engine, ISourceReader source, PublicationBuffer buffer,
     IOptions<IngestionOptions> options, MonitorTelemetry telemetry,
     ILogger<IngestionWorker> logger) : BackgroundService
 {
@@ -39,18 +40,11 @@ public sealed class IngestionWorker(IMonitoringIngestion engine, ISourceReader s
                     telemetry.MarkSuccess();
                     telemetry.ChangedRows.Add(delta.Upserts.Count);
 
-                    // A bounded publication wait prevents a slow client from blocking ingestion indefinitely.
-                    // A missed revision is recovered by the client's snapshot protocol.
-                    using var publication = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-                    publication.CancelAfter(TimeSpan.FromMilliseconds(500));
+                    // FIFO preserves all generated deltas. Ingestion waits only on saturation,
+                    // not on each transport call. Never silently drop an alert transition.
                     started = Stopwatch.GetTimestamp();
-                    try { await publisher.PublishAsync(delta, publication.Token); }
-                    catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested)
-                    {
-                        telemetry.Failures.Add(1);
-                        logger.LogWarning("Publication exceeded demo timeout; clients must resynchronize.");
-                    }
-                    finally { telemetry.PublishDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds); }
+                    await buffer.EnqueueAsync(delta, stoppingToken);
+                    telemetry.EnqueueDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
                 }
                 catch (SourceUnavailableException ex)
                 {

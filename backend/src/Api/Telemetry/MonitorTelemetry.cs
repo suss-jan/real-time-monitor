@@ -11,6 +11,8 @@ public sealed class MonitorTelemetry : IDisposable
     public Histogram<double> PollDuration { get; }
     public Histogram<double> ApplyDuration { get; }
     public Histogram<double> PublishDuration { get; }
+    public Histogram<double> EnqueueDuration { get; }
+    public Counter<long> PublicationLosses { get; }
     public Counter<long> SourceRows { get; }
     public Counter<long> ChangedRows { get; }
     public Counter<long> Failures { get; }
@@ -20,6 +22,8 @@ public sealed class MonitorTelemetry : IDisposable
         PollDuration = _meter.CreateHistogram<double>("monitor.source.poll.duration", "ms");
         ApplyDuration = _meter.CreateHistogram<double>("monitor.state.apply.duration", "ms");
         PublishDuration = _meter.CreateHistogram<double>("monitor.publication.duration", "ms");
+        EnqueueDuration = _meter.CreateHistogram<double>("monitor.publication.enqueue.duration", "ms");
+        PublicationLosses = _meter.CreateCounter<long>("monitor.publication.failed.revisions");
         SourceRows = _meter.CreateCounter<long>("monitor.source.rows");
         ChangedRows = _meter.CreateCounter<long>("monitor.changed.rows");
         Failures = _meter.CreateCounter<long>("monitor.failures");
