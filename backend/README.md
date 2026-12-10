@@ -7,10 +7,10 @@ From the repository root:
 ```sh
 python data-generator/generator.py --db demo.db
 dotnet test backend/ExecutionMonitoring.slnx
-dotnet run --project backend/src/Api -- --urls http://127.0.0.1:5080 --Ingestion:DatabasePath "$(pwd)/demo.db"
+dotnet run --project backend/src/Api -- --urls http://127.0.0.1:5080 --DataSource:Sqlite:DatabasePath "$(pwd)/demo.db"
 ```
 
-Use an absolute database path (PowerShell: `"$PWD/demo.db"`). The API connects with SQLite ReadOnly mode. The generator is the only writer. Browse http://127.0.0.1:5080/api/monitoring/snapshot, /health/ready, and the SignalR hub /hubs/monitoring. The JSON shape matches the TypeScript contract. Use the integration branch for the real frontend transport; the frontend foundation uses a mock.
+Use an absolute database path (PowerShell: `"$PWD/demo.db"`). The API connects with SQLite ReadOnly mode. The generator is the only writer. Browse http://127.0.0.1:5080/api/monitoring/snapshot, /health/ready, and the SignalR hub /hubs/monitoring. The JSON shape matches the TypeScript contract. Use integrated-testing for the complete application; mock mode remains available.
 
 ## Scope
 - Four project layers: Domain, Application, Infrastructure, API. Infrastructure contains both outbound adapters (read-only SQLite and SignalR publication). The API hosts inbound HTTP and polling; the application owns narrow ports. See [architecture v0.4](../docs/architecture/v0.4.md).
@@ -21,4 +21,7 @@ Use an absolute database path (PowerShell: `"$PWD/demo.db"`). The API connects w
 - Configurable rule thresholds. Unknown reference/quote data does not create or clear a breach. Previously open alerts retain their last observation while data is unavailable. A terminal target closes an applicable alert as NoLongerApplicable, not Recovered.
 - Built-in metrics and traces, optional OTLP exporter via OTEL_EXPORTER_OTLP_ENDPOINT; no technical metrics in business UI.
 
-The initial implementation copies read-model arrays per poll and scans schedule boundaries. Publication is sequential with a timeout; a production implementation may need a bounded coalescing queue, scoped detail subscriptions and separate alert delivery. No latency guarantees or load-test results. Do not expose it publicly as a service without authentication, authorization, origin policy and security review.
+Current-clock quantities use running totals and indexed pending effective times. Unchanged read-model collections and dashboard are reused across revisions. A bounded FIFO publication worker delivers updates independently until saturation applies backpressure. Delivery retries once before recording a failure; snapshot recovery restores latest state, not durable alert history. See [ADR 0004](../docs/decisions/0004-cache-publication.md). No latency guarantees or load-test results. Do not expose it publicly as a service without authentication, authorization, origin policy and security review.
+
+## Configuration ownership
+One host appsettings.json contains Ingestion (poll and reconcile), DataSource:Sqlite (path, overlap and command timeout), Alerts (domain rule settings), and Publication (queue capacity and send timeout). Use --DataSource:Sqlite:DatabasePath or DataSource__Sqlite__DatabasePath. The old Ingestion:DatabasePath override remains supported and takes precedence if supplied; remove it when migrating. Other moved settings must use their new sections. Defaults are independent demo choices, not production requirements.

@@ -20,3 +20,6 @@ Small feature branches and logical Conventional Commits; reviewable pull request
 
 ## Foundation v0.4
 The integration baseline is followed by a dedicated Algo Monitoring foundation refactor: explicit monitored target ownership, alert lifecycle and rule outcomes, narrow ports, outbound source/publisher adapters, glossary and test-first regressions. Next changes should use this foundation and add behaviour tests before expanding feeds or alert rules. Do not infer actual release/fill semantics from the simulator.
+
+## Pre-benchmark refinement
+Configuration ownership, current-clock incremental quantities, immutable snapshot reuse and bounded asynchronous publication are implemented before performance measurement. Preserve the previous baseline commit for comparison. Benchmark ingestion/query overlap, allocations, aggregation, publication queue saturation, slow consumers and browser latency next. Use only independent synthetic workloads. Do not add further optimizations without evidence.

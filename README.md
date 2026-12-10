@@ -18,9 +18,10 @@ From the repository root, in three terminals:
 # Terminal 1: creates a new database; refuses to overwrite existing paths.
 python data-generator/generator.py --db demo.db --mode stream --speed 120
 # Terminal 2: read-only backend (use an absolute DB path).
-dotnet run --project backend/src/Api -- --urls http://127.0.0.1:5080 --Ingestion:DatabasePath "$(pwd)/demo.db"
+dotnet run --project backend/src/Api -- --urls http://127.0.0.1:5080 --DataSource:Sqlite:DatabasePath "$(pwd)/demo.db"
 # Terminal 3: browser with real local HTTP + SignalR transport.
 cd frontend
+npm install
 VITE_MONITOR_MODE=live npm run dev
 ```
 
