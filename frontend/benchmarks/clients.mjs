@@ -1,6 +1,9 @@
 // Real SignalR clients, no synthetic frontend transport. Times share the local host clock.
 import { HubConnectionBuilder, HttpTransportType, LogLevel } from '@microsoft/signalr';
 import { writeFile } from 'node:fs/promises';
+import process from 'node:process';
+import { Buffer } from 'node:buffer';
+import { setTimeout } from 'node:timers';
 
 const [output, countArg, warmArg, secondsArg, drainArg] = process.argv.slice(2);
 const count = Number(countArg), warm = Number(warmArg), seconds = Number(secondsArg), drain = Number(drainArg);
@@ -41,7 +44,7 @@ async function connect(index) {
   });
   connection.onclose(() => { client.closed = true; });
   await connection.start();
-  const response = await fetch(url + '/api/monitoring/snapshot', {signal: AbortSignal.timeout(10000)});
+  const response = await globalThis.fetch(url + '/api/monitoring/snapshot', {signal: globalThis.AbortSignal.timeout(10000)});
   if (!response.ok) throw new Error('Snapshot unavailable: ' + response.status);
   const snapshot = await response.json();
   client.session = snapshot.sessionId;

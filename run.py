@@ -36,7 +36,9 @@ def build():
 
 def assert_free(port):
     with socket.socket() as sock:
-        sock.bind(("127.0.0.1", port))
+        sock.settimeout(.5)
+        if sock.connect_ex(("127.0.0.1", port)) == 0:
+            raise RuntimeError(f"Port {port} is already in use")
 
 
 def stop(process):
