@@ -23,6 +23,8 @@ jobs:
           node-version: '22'
       - run: pip install -r experiments/matched-stack/requirements.txt
       - run: python -m playwright install --with-deps chromium
+      - run: python experiments/matched-stack/bootstrap.py --root benchmark-results/bootstrap-extraction
+      - run: python -m compileall -q benchmark-results/bootstrap-extraction/experiments/matched-stack
       - run: python experiments/matched-stack/test_fixture.py
       - run: python experiments/matched-stack/test_report.py
       - run: bash experiments/matched-stack/build.sh
