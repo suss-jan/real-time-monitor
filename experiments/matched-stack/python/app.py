@@ -12,6 +12,7 @@ failures=0
 snapshot=engine.snapshot
 
 def poll(source,full):
+    started_at=epoch_ms()
     start=time.perf_counter_ns()
     tick,tables,offsets=source.read(full)
     read_at=epoch_ms()
@@ -22,7 +23,8 @@ def poll(source,full):
     ready_at=epoch_ms()
     source.offsets=offsets
     delta.update(readAt=read_at,readyAt=ready_at)
-    return delta,engine.snapshot,query,apply
+    sample=dict(tick=tick,revision=delta['revision'],startedAt=started_at,readAt=read_at,readyAt=ready_at,query=query,apply=apply,full=full,parents=len(tables[0]),schedules=len(tables[1]),children=len(tables[2]),changedRows=len(delta['rows']),alerts=len(delta['alerts']))
+    return delta,engine.snapshot,sample
 
 async def ingest(source):
     global snapshot,failures
@@ -30,10 +32,11 @@ async def ingest(source):
     while True:
         try:
             full=time.monotonic()-last_full>=30
-            delta,snapshot,q,a=await asyncio.to_thread(poll,source,full)
+            delta,snapshot,sample=await asyncio.to_thread(poll,source,full)
             if full:last_full=time.monotonic()
             await queue.put(delta)
-            metrics.append(dict(tick=delta["tick"],revision=delta["revision"],query=q,apply=a,depth=queue.qsize()))
+            sample["depth"]=queue.qsize()
+            metrics.append(sample)
         except Exception:
             failures+=1
             raise
