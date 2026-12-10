@@ -1,0 +1,90 @@
+[
+  {
+    "case": "corrections",
+    "batches": 9,
+    "all_intermediate_snapshots_and_deltas_match": true,
+    "python_apply_ms": {
+      "n": 9,
+      "p50": 0.002,
+      "p95": 0.003,
+      "p99": 0.003,
+      "max": 0.003,
+      "negative": 0
+    },
+    "dotnet_apply_ms": {
+      "n": 9,
+      "p50": 0.003,
+      "p95": 0.011,
+      "p99": 0.011,
+      "max": 0.011,
+      "negative": 0
+    },
+    "note": "Fourth identical replay after three warmup passes; timings from one run, not decision-grade."
+  },
+  {
+    "case": "peak-42",
+    "batches": 91,
+    "all_intermediate_snapshots_and_deltas_match": true,
+    "python_apply_ms": {
+      "n": 91,
+      "p50": 0.012,
+      "p95": 0.022,
+      "p99": 0.29,
+      "max": 0.29,
+      "negative": 0
+    },
+    "dotnet_apply_ms": {
+      "n": 91,
+      "p50": 0.013,
+      "p95": 0.024,
+      "p99": 0.038,
+      "max": 0.038,
+      "negative": 0
+    },
+    "note": "Fourth identical replay after three warmup passes; timings from one run, not decision-grade."
+  },
+  {
+    "case": "peak-43",
+    "batches": 91,
+    "all_intermediate_snapshots_and_deltas_match": true,
+    "python_apply_ms": {
+      "n": 91,
+      "p50": 0.012,
+      "p95": 0.024,
+      "p99": 0.052,
+      "max": 0.052,
+      "negative": 0
+    },
+    "dotnet_apply_ms": {
+      "n": 91,
+      "p50": 0.013,
+      "p95": 0.022,
+      "p99": 0.025,
+      "max": 0.025,
+      "negative": 0
+    },
+    "note": "Fourth identical replay after three warmup passes; timings from one run, not decision-grade."
+  },
+  {
+    "case": "peak-44",
+    "batches": 91,
+    "all_intermediate_snapshots_and_deltas_match": true,
+    "python_apply_ms": {
+      "n": 91,
+      "p50": 0.012,
+      "p95": 0.022,
+      "p99": 0.036,
+      "max": 0.036,
+      "negative": 0
+    },
+    "dotnet_apply_ms": {
+      "n": 91,
+      "p50": 0.013,
+      "p95": 0.022,
+      "p99": 0.028,
+      "max": 0.028,
+      "negative": 0
+    },
+    "note": "Fourth identical replay after three warmup passes; timings from one run, not decision-grade."
+  }
+]

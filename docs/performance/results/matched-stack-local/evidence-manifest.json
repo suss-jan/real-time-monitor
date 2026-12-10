@@ -1,0 +1,1319 @@
+[
+  {
+    "path": "evidence/primary-normal.tar.gz",
+    "bytes": 4328617,
+    "sha256": "e2dcbcb5f7945c10f90c4d5704f2b03c2dd0df2fb82f26253721adcfc6932ff5",
+    "files": [
+      {
+        "path": "normal-20-r1/dotnet-signalr/backend.json",
+        "bytes": 186588,
+        "sha256": "7d9113b2e8c9596f00bb3daf3db0fd3895799a1789d242f637b568ea07d2ef6e"
+      },
+      {
+        "path": "normal-20-r1/dotnet-signalr/client-samples.json.gz",
+        "bytes": 168218,
+        "sha256": "fd551275761a391fb610f0239dc5aa9629b91a43e09fa343c965d338590ca570"
+      },
+      {
+        "path": "normal-20-r1/dotnet-signalr/report.json",
+        "bytes": 39825,
+        "sha256": "88ea06aedfcb93f621cb799ec217d525ade556df6e5f8fd9498f1dd46d9d94a9"
+      },
+      {
+        "path": "normal-20-r1/dotnet-ws/backend.json",
+        "bytes": 186353,
+        "sha256": "100fcb74ec48b5f6296e2969ea56f7b5014f06ec3bf4ad37f4f01b426d28c442"
+      },
+      {
+        "path": "normal-20-r1/dotnet-ws/client-samples.json.gz",
+        "bytes": 166348,
+        "sha256": "eb8fe287133a891cf9fa6af2c8ad43eb0b83cf8db26b6ad4c2df361e5d721f29"
+      },
+      {
+        "path": "normal-20-r1/dotnet-ws/report.json",
+        "bytes": 39868,
+        "sha256": "bb030c84ea282a23755121b377f615fe36258df5e4d6df402e6600c97e03bfee"
+      },
+      {
+        "path": "normal-20-r1/fixture.json",
+        "bytes": 140266,
+        "sha256": "4e3665d44b7ff64211c5e4fe985ebab22f7ba5430587bfcf81279ea8eee2bd64"
+      },
+      {
+        "path": "normal-20-r1/python-ws/backend.json",
+        "bytes": 213021,
+        "sha256": "649731e3192ee79e5afb2d055397539d6beb01b4cf095c53c15e2088915349cb"
+      },
+      {
+        "path": "normal-20-r1/python-ws/client-samples.json.gz",
+        "bytes": 164386,
+        "sha256": "168afb094c1f0e0e69d80f9e31e10af4d8e924f65ef25e62a2a6352ffdd117d5"
+      },
+      {
+        "path": "normal-20-r1/python-ws/report.json",
+        "bytes": 39840,
+        "sha256": "b82d7c1021d5edacde7cf38074ebcf3539c34e11b8e2f01b7d5b039e383efc64"
+      },
+      {
+        "path": "normal-20-r2/dotnet-signalr/backend.json",
+        "bytes": 186510,
+        "sha256": "faa67c46978a3f91d79849a2869e87a3ec5d4d779a8c82a9c6361b15305e80c9"
+      },
+      {
+        "path": "normal-20-r2/dotnet-signalr/client-samples.json.gz",
+        "bytes": 167703,
+        "sha256": "006e061b9e948346b009651759b2ef7133d7fe94e017ab1f2bc4847c9962016d"
+      },
+      {
+        "path": "normal-20-r2/dotnet-signalr/report.json",
+        "bytes": 39908,
+        "sha256": "3b689b7ba3561f2e605a415ab3148a1d9748bffd9361d6661ddb7da09ae0df70"
+      },
+      {
+        "path": "normal-20-r2/dotnet-ws/backend.json",
+        "bytes": 186601,
+        "sha256": "0f8201e1fbc01006f536685c1f492cdd9ea896730e07578e2740eca8de18e4f6"
+      },
+      {
+        "path": "normal-20-r2/dotnet-ws/client-samples.json.gz",
+        "bytes": 165324,
+        "sha256": "a0b154a4d9c0b9145db604e31219443c4586576e099d0fe8bf114d3da2d9020b"
+      },
+      {
+        "path": "normal-20-r2/dotnet-ws/report.json",
+        "bytes": 39942,
+        "sha256": "4c7546548e082b99a54962e8e4bf413f120d76109c37b723f14628b592100e7c"
+      },
+      {
+        "path": "normal-20-r2/fixture.json",
+        "bytes": 140253,
+        "sha256": "4e11a40b14b97fa365fac1000266591001d76e141e175b0359bffa0949b36da2"
+      },
+      {
+        "path": "normal-20-r2/python-ws/backend.json",
+        "bytes": 213218,
+        "sha256": "f5255f197b58da5daa13beb60aa544bdfe9b3490b4a940aa9404fcba7297f8fa"
+      },
+      {
+        "path": "normal-20-r2/python-ws/client-samples.json.gz",
+        "bytes": 169578,
+        "sha256": "f98639a670b1f9f06c20fac124c1773e0801a24529705a37faf487c220751d25"
+      },
+      {
+        "path": "normal-20-r2/python-ws/report.json",
+        "bytes": 39953,
+        "sha256": "a76f348bcaff32fd9849cf257dede77ff8aef41adc6ed1b69dc40c7a5b1d67f2"
+      },
+      {
+        "path": "normal-20-r3/dotnet-signalr/backend.json",
+        "bytes": 186551,
+        "sha256": "c2bf70bc9a6f96ccaae7b126df7480ba7f7117fb6903994a5b3849a0aff8edf2"
+      },
+      {
+        "path": "normal-20-r3/dotnet-signalr/client-samples.json.gz",
+        "bytes": 164926,
+        "sha256": "a452d4cf7dc6a6fba96a8ea646be8de2a1c5f16a7eba83334bffeb656107398b"
+      },
+      {
+        "path": "normal-20-r3/dotnet-signalr/report.json",
+        "bytes": 39927,
+        "sha256": "ef107d5bbdf578761f0c0b8a982ea18df30d22d5ceca2f9dc9fcf05f70efe55e"
+      },
+      {
+        "path": "normal-20-r3/dotnet-ws/backend.json",
+        "bytes": 186579,
+        "sha256": "7b46965c56eb71f37444c30b7da261ce9db00787c0c38441a89e4a75c5bb4fb9"
+      },
+      {
+        "path": "normal-20-r3/dotnet-ws/client-samples.json.gz",
+        "bytes": 168681,
+        "sha256": "2ac0963b28345bc80a93f2af7a0ca107bcad631a842bbaf97eb9e8001b6cab39"
+      },
+      {
+        "path": "normal-20-r3/dotnet-ws/report.json",
+        "bytes": 39882,
+        "sha256": "4c4381f6033b379bbf1b7f0b5ee838a39e7e80ab2867323549003f8feef78e59"
+      },
+      {
+        "path": "normal-20-r3/fixture.json",
+        "bytes": 140247,
+        "sha256": "8132985f0b58824cbc57b642fd9fac0bfac5d2a096c1ecfe0c3d163de764d710"
+      },
+      {
+        "path": "normal-20-r3/python-ws/backend.json",
+        "bytes": 212969,
+        "sha256": "ec7437c7e538f3bddac2ff9cd5ec28795af56af9df95e9a96c4d46fc2e7344cc"
+      },
+      {
+        "path": "normal-20-r3/python-ws/client-samples.json.gz",
+        "bytes": 164986,
+        "sha256": "3fcff7b46377bfad2da33bf3225a066337f14b8ca3bd41db0e6a376a419fee28"
+      },
+      {
+        "path": "normal-20-r3/python-ws/report.json",
+        "bytes": 39886,
+        "sha256": "0f50fecf6a8de713640e4eb7e8b4696008321691dfcd24228a2ca286630b30c0"
+      },
+      {
+        "path": "normal-30-r1/dotnet-signalr/backend.json",
+        "bytes": 186824,
+        "sha256": "841cf9ee9599b43101cea8e1a323d8db6d70842392ceb94a4bfe25a333466af6"
+      },
+      {
+        "path": "normal-30-r1/dotnet-signalr/client-samples.json.gz",
+        "bytes": 244375,
+        "sha256": "4f5fb2f351ced82225a65dda3702123ba0ac1ef4c9a895ae01340f476c57ac48"
+      },
+      {
+        "path": "normal-30-r1/dotnet-signalr/report.json",
+        "bytes": 58625,
+        "sha256": "a75498b26ba6d7fab75b408410064024e2fe278b58b85d6c196ea7d5bdd7a1bd"
+      },
+      {
+        "path": "normal-30-r1/dotnet-ws/backend.json",
+        "bytes": 186807,
+        "sha256": "48cdfd378925001d91f36365a8efb58a5f79857295ef561be0dfba0cbd4dc131"
+      },
+      {
+        "path": "normal-30-r1/dotnet-ws/client-samples.json.gz",
+        "bytes": 244475,
+        "sha256": "a6b9db0d7d9a14160ded07c8c1230a070420aa34fbf7c0d1c2b2a3bd361bcc01"
+      },
+      {
+        "path": "normal-30-r1/dotnet-ws/report.json",
+        "bytes": 58550,
+        "sha256": "7b0a37760bd028a820eef71f09fee654d0641a79f3dd9afd599fc57f009b1797"
+      },
+      {
+        "path": "normal-30-r1/fixture.json",
+        "bytes": 140266,
+        "sha256": "4e3665d44b7ff64211c5e4fe985ebab22f7ba5430587bfcf81279ea8eee2bd64"
+      },
+      {
+        "path": "normal-30-r1/python-ws/backend.json",
+        "bytes": 213022,
+        "sha256": "bb130b4598823b3b212ecdf0529565972ee92c440396c01b30495e200f2e3538"
+      },
+      {
+        "path": "normal-30-r1/python-ws/client-samples.json.gz",
+        "bytes": 244016,
+        "sha256": "8d0052257d921651c4d171567dd296263cdc03c95b462620956befb3212df468"
+      },
+      {
+        "path": "normal-30-r1/python-ws/report.json",
+        "bytes": 58556,
+        "sha256": "f23aeea6327409c3569e4b58424b3680945b9f2d5cf75cf631f79b92bf88cf9d"
+      },
+      {
+        "path": "normal-30-r2/dotnet-signalr/backend.json",
+        "bytes": 187059,
+        "sha256": "fc5ccb606e0cd6324a0c98e34a0b26e2736464416d0cdd7fac48783923a08ea8"
+      },
+      {
+        "path": "normal-30-r2/dotnet-signalr/client-samples.json.gz",
+        "bytes": 245087,
+        "sha256": "225d2a996020000c853ec84ad7887098f3d79ebd61e3134860a4e4e91f928ec6"
+      },
+      {
+        "path": "normal-30-r2/dotnet-signalr/report.json",
+        "bytes": 58613,
+        "sha256": "5605d4d607e6be04f7842eb03d1985c282f54cd6ec2ea07a795489767e475aca"
+      },
+      {
+        "path": "normal-30-r2/dotnet-ws/backend.json",
+        "bytes": 186567,
+        "sha256": "953378259d783d00b9541496fa7d7fbbdd37d94dc34a2d2f6a2ff23e0d4a64f2"
+      },
+      {
+        "path": "normal-30-r2/dotnet-ws/client-samples.json.gz",
+        "bytes": 249112,
+        "sha256": "bdf7ef676530ff6820ee78ad978bcc1069d0a5521c7c91b7a4685eab63689ddb"
+      },
+      {
+        "path": "normal-30-r2/dotnet-ws/report.json",
+        "bytes": 58731,
+        "sha256": "19521fdcec5d0c0c263ea25448ef33455715f11735e7bec3dc02325debc23c00"
+      },
+      {
+        "path": "normal-30-r2/fixture.json",
+        "bytes": 140253,
+        "sha256": "4e11a40b14b97fa365fac1000266591001d76e141e175b0359bffa0949b36da2"
+      },
+      {
+        "path": "normal-30-r2/python-ws/backend.json",
+        "bytes": 213230,
+        "sha256": "d46c1ced0ca23f186faa70805403e3184af898f0e5422c9509b8318101987a1c"
+      },
+      {
+        "path": "normal-30-r2/python-ws/client-samples.json.gz",
+        "bytes": 243722,
+        "sha256": "2db1a69b25e1f20e915a322c3e133f53f9e62e53542a5ae0863c5ff95aba0ed2"
+      },
+      {
+        "path": "normal-30-r2/python-ws/report.json",
+        "bytes": 58666,
+        "sha256": "f06d7536da3669bc6473d879083b492b7a3b0eac8154e1fca2145e7a02c91aca"
+      },
+      {
+        "path": "normal-30-r3/dotnet-signalr/backend.json",
+        "bytes": 186810,
+        "sha256": "5d4b01b8364fcdc70df7b791da01c3df4faa89c408e46a8058b3980d76398276"
+      },
+      {
+        "path": "normal-30-r3/dotnet-signalr/client-samples.json.gz",
+        "bytes": 249575,
+        "sha256": "1b875ae3077bf8a3fee02ab4bcc17621c2823610070e391d368254d4a5a62afc"
+      },
+      {
+        "path": "normal-30-r3/dotnet-signalr/report.json",
+        "bytes": 58745,
+        "sha256": "83132391fb7238d537095c546db52aea4e016cddafc30d72c3d6f8afea14a53c"
+      },
+      {
+        "path": "normal-30-r3/dotnet-ws/backend.json",
+        "bytes": 186783,
+        "sha256": "d583b1cc170b731d195b7011762c2080c5752e11865acc44cfa75532d5138a9c"
+      },
+      {
+        "path": "normal-30-r3/dotnet-ws/client-samples.json.gz",
+        "bytes": 244548,
+        "sha256": "b6bad8f3d6964ed937b2519a71709de46bf7db48fc348529734ac42d24c431ce"
+      },
+      {
+        "path": "normal-30-r3/dotnet-ws/report.json",
+        "bytes": 58585,
+        "sha256": "eeee57d8c079ea33c3deb92674bca02a39a267a70a1c4123f9caf63fd9db13d4"
+      },
+      {
+        "path": "normal-30-r3/fixture.json",
+        "bytes": 140247,
+        "sha256": "8132985f0b58824cbc57b642fd9fac0bfac5d2a096c1ecfe0c3d163de764d710"
+      },
+      {
+        "path": "normal-30-r3/python-ws/backend.json",
+        "bytes": 213288,
+        "sha256": "13263b0876a9acf273668929e3cc1297cf06a0735c57ada58649ece77549f15c"
+      },
+      {
+        "path": "normal-30-r3/python-ws/client-samples.json.gz",
+        "bytes": 246226,
+        "sha256": "59af1f7a7d761ef4421b6891099a4baa9912c89bf3abb07901ab8760d8e00a89"
+      },
+      {
+        "path": "normal-30-r3/python-ws/report.json",
+        "bytes": 58622,
+        "sha256": "f445a8f08c95f58ed630c4c0ec77a86c1cc2c4dc9044237be59386b81f2efb5a"
+      }
+    ]
+  },
+  {
+    "path": "evidence/primary-high.tar.gz",
+    "bytes": 5000809,
+    "sha256": "a324dbf99e425c09282ad180469fdcd47ddb0e8ec3306040c5778db93dade73f",
+    "files": [
+      {
+        "path": "high-20-r1/dotnet-signalr/backend.json",
+        "bytes": 186878,
+        "sha256": "0de4d66863ab43057905af96246c4b1215339fb0fc74a72a28037532ab8ded6b"
+      },
+      {
+        "path": "high-20-r1/dotnet-signalr/client-samples.json.gz",
+        "bytes": 194322,
+        "sha256": "42204a1cccacdb09e6505a28c35f869dd549539bbbb3ca2d503681d372a0bb20"
+      },
+      {
+        "path": "high-20-r1/dotnet-signalr/report.json",
+        "bytes": 39857,
+        "sha256": "7638ee07ac907f95498ab12ec02403578ec9fb53381b61e44583962b5eb5ff1b"
+      },
+      {
+        "path": "high-20-r1/dotnet-ws/backend.json",
+        "bytes": 186882,
+        "sha256": "263e96e9f0b7918dd6bd3ebee25d78a90e50c3f5a3f99b0b822ce6f34c098762"
+      },
+      {
+        "path": "high-20-r1/dotnet-ws/client-samples.json.gz",
+        "bytes": 192325,
+        "sha256": "4ff9c6f655773cf7c8e15e3c1d16a52f2813fa8c3c19a5cf1bd266ad0a7e614a"
+      },
+      {
+        "path": "high-20-r1/dotnet-ws/report.json",
+        "bytes": 39876,
+        "sha256": "54572071cc1262f04287412d14c15ad5bd5d3c07f1b2ed5c8e2d993e2d1f37ff"
+      },
+      {
+        "path": "high-20-r1/fixture.json",
+        "bytes": 239685,
+        "sha256": "dc5046f9b5947dc419f127297de18aa6815f3a69442e0831ff80252dcd3c25a6"
+      },
+      {
+        "path": "high-20-r1/python-ws/backend.json",
+        "bytes": 212808,
+        "sha256": "1946d54fe5a04716072b4406dfdfd811e80cf43a228bb104cff119891a49372e"
+      },
+      {
+        "path": "high-20-r1/python-ws/client-samples.json.gz",
+        "bytes": 192385,
+        "sha256": "dae13b3d62c5b9265d0d34c184e2e5e9cee786e1d4d2ff1608cf4208cad90f20"
+      },
+      {
+        "path": "high-20-r1/python-ws/report.json",
+        "bytes": 39942,
+        "sha256": "a40775d2fee8795be9759a234ead55abea5e413848795c472e2eabf078ccb87d"
+      },
+      {
+        "path": "high-20-r2/dotnet-signalr/backend.json",
+        "bytes": 186902,
+        "sha256": "975058af9afea15889f3f0280cee47d49d90058eb7ba1884bea1c5e52fc66de8"
+      },
+      {
+        "path": "high-20-r2/dotnet-signalr/client-samples.json.gz",
+        "bytes": 194371,
+        "sha256": "193407f8fcd5d615a97076124d4807938079862d9893d82417775f1dbaade862"
+      },
+      {
+        "path": "high-20-r2/dotnet-signalr/report.json",
+        "bytes": 39921,
+        "sha256": "089e696dda55bce8adad8d9072d116d28969248e8890b4f7685a7cbc4acf8467"
+      },
+      {
+        "path": "high-20-r2/dotnet-ws/backend.json",
+        "bytes": 186874,
+        "sha256": "709af8f8c39a86f7d33a036ba23151326f002471c5fa9556f127cef6160e607b"
+      },
+      {
+        "path": "high-20-r2/dotnet-ws/client-samples.json.gz",
+        "bytes": 193605,
+        "sha256": "14e771d39f07a33daf3eb581c976c9c20d03f916f73851405168fd97787ea2d2"
+      },
+      {
+        "path": "high-20-r2/dotnet-ws/report.json",
+        "bytes": 39904,
+        "sha256": "e378e5e5bbe0e448ceb60502df08a5774854e17b0c1381404020c1be96e3449b"
+      },
+      {
+        "path": "high-20-r2/fixture.json",
+        "bytes": 239663,
+        "sha256": "53438f00774ab0e5a162670e4ce1cf1baa5af2215580b2f219c1297cba4baaf9"
+      },
+      {
+        "path": "high-20-r2/python-ws/backend.json",
+        "bytes": 212754,
+        "sha256": "95cf4cbac79caa5ae1332b07a24a587204c80a4008f6cc97281bd7edf32eedff"
+      },
+      {
+        "path": "high-20-r2/python-ws/client-samples.json.gz",
+        "bytes": 192958,
+        "sha256": "3dcd9f3d5e3b46ebaee56ec27e82d78a042457a2deb68db4e0d96f5f524292e0"
+      },
+      {
+        "path": "high-20-r2/python-ws/report.json",
+        "bytes": 39926,
+        "sha256": "bf9808c6d4b628c0219d02af7af5803a02bd1b2d346d77c189aea106b64deed0"
+      },
+      {
+        "path": "high-20-r3/dotnet-signalr/backend.json",
+        "bytes": 186883,
+        "sha256": "0bf8978c0fbab848cf6ee09a675dd50b9b95bc343553ba0d4b21bbf352665941"
+      },
+      {
+        "path": "high-20-r3/dotnet-signalr/client-samples.json.gz",
+        "bytes": 193979,
+        "sha256": "435c923b8a761d4fbba918aa7bde13b2a3c4313ae74319237894032985c22b73"
+      },
+      {
+        "path": "high-20-r3/dotnet-signalr/report.json",
+        "bytes": 39930,
+        "sha256": "2c7aff74fc218f1b39d7fdf6fb7997112c07acf7adedf36b2743b9220b386ce8"
+      },
+      {
+        "path": "high-20-r3/dotnet-ws/backend.json",
+        "bytes": 186685,
+        "sha256": "9360e572633c977e727113cf9172a27f73b3af58e352c299509d4cf51be3b9c4"
+      },
+      {
+        "path": "high-20-r3/dotnet-ws/client-samples.json.gz",
+        "bytes": 194301,
+        "sha256": "a223f34ab428f99129261c3c8e8774de65e2373b737d687861974ff3a02c76df"
+      },
+      {
+        "path": "high-20-r3/dotnet-ws/report.json",
+        "bytes": 39934,
+        "sha256": "c817c5a7f09245d63a566aad6a2ace278a9b092fef905a15b005b2581551d481"
+      },
+      {
+        "path": "high-20-r3/fixture.json",
+        "bytes": 239648,
+        "sha256": "ff714e38e0e27d537668664551e0275c3e280fef14c628bd7c22fb975e0f3120"
+      },
+      {
+        "path": "high-20-r3/python-ws/backend.json",
+        "bytes": 212807,
+        "sha256": "e1c3dc096ce98fe76d95dc1c7d88d2d2104d5106f835b9bb1d305d7bf0d9b1ed"
+      },
+      {
+        "path": "high-20-r3/python-ws/client-samples.json.gz",
+        "bytes": 193191,
+        "sha256": "4858e10b489a84e83805881143364fea14c91c710075c79d8508e308dde0b25c"
+      },
+      {
+        "path": "high-20-r3/python-ws/report.json",
+        "bytes": 39946,
+        "sha256": "1cd4fffe8dd99d691016eb917f7bf4fcd0e85e6afaca60fc8adc5b0373d88f4c"
+      },
+      {
+        "path": "high-30-r1/dotnet-signalr/backend.json",
+        "bytes": 187093,
+        "sha256": "3e3a78c39ac8938327b26af313d6c88e344f500fd82e601b4336257b79f2796e"
+      },
+      {
+        "path": "high-30-r1/dotnet-signalr/client-samples.json.gz",
+        "bytes": 287343,
+        "sha256": "c826d226e602b8f53b3d0fae9c8a1464289f104c1035ec894a3ea710f9ab9eae"
+      },
+      {
+        "path": "high-30-r1/dotnet-signalr/report.json",
+        "bytes": 58706,
+        "sha256": "7ddbd21ad019ea08248d890155900a3479c6063e186572d04b2fc9d8d163de94"
+      },
+      {
+        "path": "high-30-r1/dotnet-ws/backend.json",
+        "bytes": 187119,
+        "sha256": "340eb2c78bf435cb76e543751f00d0916323a0a095cdb0b5275b348b92601b99"
+      },
+      {
+        "path": "high-30-r1/dotnet-ws/client-samples.json.gz",
+        "bytes": 289033,
+        "sha256": "0a022645f25c47df35ba1828978d1fc3887c78b4553961db4c9b59b2031a4f46"
+      },
+      {
+        "path": "high-30-r1/dotnet-ws/report.json",
+        "bytes": 58704,
+        "sha256": "25168b8f02fdfdcfe0af47bffc87c31ef5182c2a9292cf5629cc80724987fc6f"
+      },
+      {
+        "path": "high-30-r1/fixture.json",
+        "bytes": 239685,
+        "sha256": "dc5046f9b5947dc419f127297de18aa6815f3a69442e0831ff80252dcd3c25a6"
+      },
+      {
+        "path": "high-30-r1/python-ws/backend.json",
+        "bytes": 213329,
+        "sha256": "398ab30febbb077f56815cffd78bf06e4ba75b34476b102b66ba1c6415e633a0"
+      },
+      {
+        "path": "high-30-r1/python-ws/client-samples.json.gz",
+        "bytes": 293709,
+        "sha256": "74d37e5fd8d26c397b77140ceb5b7b260773bc9341fe90e63fe5ba25d13514ee"
+      },
+      {
+        "path": "high-30-r1/python-ws/report.json",
+        "bytes": 58591,
+        "sha256": "daecc995b6fc117bb23ba9514e88c37aa1182c058d7ed4190f2d6b8fbd219212"
+      },
+      {
+        "path": "high-30-r2/dotnet-signalr/backend.json",
+        "bytes": 187119,
+        "sha256": "9fafa4c6415a4d6ba36a314f23c2773fdc833558c0b7dab30d20e2b09a69a2f7"
+      },
+      {
+        "path": "high-30-r2/dotnet-signalr/client-samples.json.gz",
+        "bytes": 287982,
+        "sha256": "19bce09b1b9056ecf5b094ac8420ea00832f51a636f30f48840b1ad2a505f2da"
+      },
+      {
+        "path": "high-30-r2/dotnet-signalr/report.json",
+        "bytes": 58740,
+        "sha256": "340cf0999ae7fade670726354ea642150c489142c8d829f5c7df88debe703e99"
+      },
+      {
+        "path": "high-30-r2/dotnet-ws/backend.json",
+        "bytes": 187132,
+        "sha256": "4df4076e6f6870b8fbb843728dd1a145e1ade9fb51344c08fd74393ac8a4c924"
+      },
+      {
+        "path": "high-30-r2/dotnet-ws/client-samples.json.gz",
+        "bytes": 287955,
+        "sha256": "371b9b044a2c4f51be4ada44d40413b92db17f81dde32bed1255740e33aacc62"
+      },
+      {
+        "path": "high-30-r2/dotnet-ws/report.json",
+        "bytes": 58666,
+        "sha256": "9952a3020af4ea787872f495b495a64ba7b61ed5049a4e5f67c6e5029fc283e3"
+      },
+      {
+        "path": "high-30-r2/fixture.json",
+        "bytes": 239663,
+        "sha256": "53438f00774ab0e5a162670e4ce1cf1baa5af2215580b2f219c1297cba4baaf9"
+      },
+      {
+        "path": "high-30-r2/python-ws/backend.json",
+        "bytes": 213357,
+        "sha256": "613ab43c486adaca726be98e3d852132192c4841f7ac87205a38bf0e6287abc0"
+      },
+      {
+        "path": "high-30-r2/python-ws/client-samples.json.gz",
+        "bytes": 287669,
+        "sha256": "d316e5d06b43b2fd1757efba3a84d0279014b186992f3f9b6ce343c73ccb612e"
+      },
+      {
+        "path": "high-30-r2/python-ws/report.json",
+        "bytes": 58611,
+        "sha256": "9c5b5549b9309292a05fff492407a8b52587e6fa8fac751b1f2386cf1ab02153"
+      },
+      {
+        "path": "high-30-r3/dotnet-signalr/backend.json",
+        "bytes": 187120,
+        "sha256": "e86febaaae0c69fa3ff718681f491dfc5f15f4fcd5ecec5175ab544a1b08c63e"
+      },
+      {
+        "path": "high-30-r3/dotnet-signalr/client-samples.json.gz",
+        "bytes": 289631,
+        "sha256": "c75054fe42e2cf19c823e25b99e6c2dee2cac75cb374337c97ca155ea69568f5"
+      },
+      {
+        "path": "high-30-r3/dotnet-signalr/report.json",
+        "bytes": 58667,
+        "sha256": "bbdb1ee485931eb10c24438caf8cfe6b65ed14a2141d95bdfd8ae4c3c78b777a"
+      },
+      {
+        "path": "high-30-r3/dotnet-ws/backend.json",
+        "bytes": 186898,
+        "sha256": "5f7450da156fd6b4f7c0e7348e1484d2057deabe4bc075a225cf30d24b3bee18"
+      },
+      {
+        "path": "high-30-r3/dotnet-ws/client-samples.json.gz",
+        "bytes": 289298,
+        "sha256": "5b0d0734213eab56fe81801a6d947fd2a5f432c608fb90e403b693f7e2aaf792"
+      },
+      {
+        "path": "high-30-r3/dotnet-ws/report.json",
+        "bytes": 58684,
+        "sha256": "d2989a96657ede3f79464dfcbc308d793a8fd8bf9ba3c9122c4ce0cdae517434"
+      },
+      {
+        "path": "high-30-r3/fixture.json",
+        "bytes": 239648,
+        "sha256": "ff714e38e0e27d537668664551e0275c3e280fef14c628bd7c22fb975e0f3120"
+      },
+      {
+        "path": "high-30-r3/python-ws/backend.json",
+        "bytes": 213111,
+        "sha256": "c92da17358ee033462ccbf03b0028227aa03b991e445c415002b75dca934f485"
+      },
+      {
+        "path": "high-30-r3/python-ws/client-samples.json.gz",
+        "bytes": 291282,
+        "sha256": "273a0426236bb88c3c3561e6c7a7e14fe284f02387738099f32e7bfb31ea5371"
+      },
+      {
+        "path": "high-30-r3/python-ws/report.json",
+        "bytes": 58659,
+        "sha256": "ef2ff28b1d21967af1b50a048d4f38807e127375bbeb256fc23b56b17a2ed35f"
+      }
+    ]
+  },
+  {
+    "path": "evidence/primary-peak.tar.gz",
+    "bytes": 5592718,
+    "sha256": "1ea5968d9d23424ceaf392e06c369372654fd2d26d5f262e55a88f45571988ab",
+    "files": [
+      {
+        "path": "peak-20-r1/dotnet-signalr/backend.json",
+        "bytes": 187552,
+        "sha256": "e579bb32175f9514c0434c00ee9ca577edc58c6f4859ca16a7e530bf910f81e8"
+      },
+      {
+        "path": "peak-20-r1/dotnet-signalr/client-samples.json.gz",
+        "bytes": 214278,
+        "sha256": "bf09572a1dab1e7d5599670f3d3e31eeefb5f6ed6ea68af82525155c2281f909"
+      },
+      {
+        "path": "peak-20-r1/dotnet-signalr/report.json",
+        "bytes": 39908,
+        "sha256": "3306ea8b3c63e38dcd05e5ca7debf4a09382e0980af9ae83ec92cb9af3f665a3"
+      },
+      {
+        "path": "peak-20-r1/dotnet-ws/backend.json",
+        "bytes": 187361,
+        "sha256": "568df381adeaed58e2736853079b3c5c5163ba2e2842372786b1dbaa367ad746"
+      },
+      {
+        "path": "peak-20-r1/dotnet-ws/client-samples.json.gz",
+        "bytes": 214220,
+        "sha256": "ab0b2bc835d50c721ce1869648ec48e01e4271dd9e8b71c28009c9559d2f010b"
+      },
+      {
+        "path": "peak-20-r1/dotnet-ws/report.json",
+        "bytes": 39934,
+        "sha256": "44f6ab27bbb93d768eee426709380281f7529985034937f877d22d68a6c65dcc"
+      },
+      {
+        "path": "peak-20-r1/fixture.json",
+        "bytes": 537957,
+        "sha256": "04630d94cacae7bd090d5b0f4166fa725f62011c0d8202b00dfedde5409d649f"
+      },
+      {
+        "path": "peak-20-r1/python-ws/backend.json",
+        "bytes": 214088,
+        "sha256": "83a1c53743500400ca738ae5507d8ecc0ef93a5d1d321c2387d76f4ef2e1a871"
+      },
+      {
+        "path": "peak-20-r1/python-ws/client-samples.json.gz",
+        "bytes": 214544,
+        "sha256": "d863851094a03089a6b82fbb0347e12fd6b4fb0b8ee91d994d42ea4cb490cb8c"
+      },
+      {
+        "path": "peak-20-r1/python-ws/report.json",
+        "bytes": 39915,
+        "sha256": "f2bad734c1bc8689d0d295c4766d6bc13bfe5857d0c8958ce0756da55e938de7"
+      },
+      {
+        "path": "peak-20-r2/dotnet-signalr/backend.json",
+        "bytes": 187561,
+        "sha256": "8213b651687a4f93bbb3e7e74c4f1003f7961d8837510313b9af6ee869e8852d"
+      },
+      {
+        "path": "peak-20-r2/dotnet-signalr/client-samples.json.gz",
+        "bytes": 217930,
+        "sha256": "8bec63bcde66e47a079965f031ff2a0220b1209ba17ceff6337121f6d827f70c"
+      },
+      {
+        "path": "peak-20-r2/dotnet-signalr/report.json",
+        "bytes": 39927,
+        "sha256": "8e1329e8c41f09b79dee452d155e2da6217f4a839d882a716822f29c42cd2037"
+      },
+      {
+        "path": "peak-20-r2/dotnet-ws/backend.json",
+        "bytes": 187576,
+        "sha256": "9def4ade0305060d9f6ce52529cf48a8b9a674fc0c2a1b371d606c415de09ed4"
+      },
+      {
+        "path": "peak-20-r2/dotnet-ws/client-samples.json.gz",
+        "bytes": 214551,
+        "sha256": "550518d3cab3923e16b22d7109a537bfe8c2965e88d95fae5b7a9062ab4181bd"
+      },
+      {
+        "path": "peak-20-r2/dotnet-ws/report.json",
+        "bytes": 39955,
+        "sha256": "cbf3be29f56a57d57a15539398817603df2a4fe942e403454f4bd76498192f5d"
+      },
+      {
+        "path": "peak-20-r2/fixture.json",
+        "bytes": 537874,
+        "sha256": "fee442d4d48e98c907f2beae3af89a0eabfdc5ea0647196ca2567d78cf8f88e1"
+      },
+      {
+        "path": "peak-20-r2/python-ws/backend.json",
+        "bytes": 213844,
+        "sha256": "1d25adaf7b9bcb5bd674a5cc8c6496583340cd30ce1f363cceb56aea3e05a050"
+      },
+      {
+        "path": "peak-20-r2/python-ws/client-samples.json.gz",
+        "bytes": 215527,
+        "sha256": "4064e3e0da1e703e294f0668e26364f456d8c40434aef2386d493459645fd5a6"
+      },
+      {
+        "path": "peak-20-r2/python-ws/report.json",
+        "bytes": 39965,
+        "sha256": "6c291ebbee3911a525958724e3e3d6bbb1600efa2a398b730b91fabd2b44ae30"
+      },
+      {
+        "path": "peak-20-r3/dotnet-signalr/backend.json",
+        "bytes": 187520,
+        "sha256": "f35864551a45162b9408402ce95b0b21674cc58b82ff4b3ab8b479cd31bb575e"
+      },
+      {
+        "path": "peak-20-r3/dotnet-signalr/client-samples.json.gz",
+        "bytes": 216831,
+        "sha256": "b36b24b15b1c61b592044f6ade3c2546815d41ef1a9360cacd6a7caac3e4a674"
+      },
+      {
+        "path": "peak-20-r3/dotnet-signalr/report.json",
+        "bytes": 39947,
+        "sha256": "06cad9457f6dc89497deaa8a32328a1166bf62751bc7b7f550720fc19ca192e0"
+      },
+      {
+        "path": "peak-20-r3/dotnet-ws/backend.json",
+        "bytes": 187319,
+        "sha256": "4fdc29dcfc60eb79730cdf2c28ff142e20c17d6bb24a5730aacf752aeb915f73"
+      },
+      {
+        "path": "peak-20-r3/dotnet-ws/client-samples.json.gz",
+        "bytes": 215987,
+        "sha256": "3486e866ef9653f30f6035e70711d058f16c651abf2f8f2de918f18bdfe592d5"
+      },
+      {
+        "path": "peak-20-r3/dotnet-ws/report.json",
+        "bytes": 39973,
+        "sha256": "64719273ff4b4580eadb7949ecb2abd22b85071f6f46b34c955ffda9df543b7d"
+      },
+      {
+        "path": "peak-20-r3/fixture.json",
+        "bytes": 537942,
+        "sha256": "29f032bac186ec2251ca23a4c187dbe2952e6036ff321bd20a47ceedac3da920"
+      },
+      {
+        "path": "peak-20-r3/python-ws/backend.json",
+        "bytes": 213832,
+        "sha256": "4d2735cf3e97184393385d2562c44a4a0821dbd321635a26240b6ca9f84654fe"
+      },
+      {
+        "path": "peak-20-r3/python-ws/client-samples.json.gz",
+        "bytes": 215668,
+        "sha256": "be6540e0e12a4c0b884225ddf127893fb3bed3117a3cb2a721228e8f6cd2ed9f"
+      },
+      {
+        "path": "peak-20-r3/python-ws/report.json",
+        "bytes": 39980,
+        "sha256": "b7146e523c2bc1105988f324f279a45078597e208441a88fd134e6a126b09a6c"
+      },
+      {
+        "path": "peak-30-r1/dotnet-signalr/backend.json",
+        "bytes": 188018,
+        "sha256": "a95101e3678bbef84305744e96c5c6e9d92d98ae74979995bc10e1cc1696f1a2"
+      },
+      {
+        "path": "peak-30-r1/dotnet-signalr/client-samples.json.gz",
+        "bytes": 318643,
+        "sha256": "1936455f6f6ec7b0bb52e1ae336df240dbcb61dd17980ff809bbe0d08d93122a"
+      },
+      {
+        "path": "peak-30-r1/dotnet-signalr/report.json",
+        "bytes": 58757,
+        "sha256": "b95c1450c3009cf56dd17d9d80803f07547ffe83df16654346df88825b53cc46"
+      },
+      {
+        "path": "peak-30-r1/dotnet-ws/backend.json",
+        "bytes": 187789,
+        "sha256": "ab51e3822c7ff7102e07d6955fc53f3da01a26f8ea7079988aa7aacd8d856a30"
+      },
+      {
+        "path": "peak-30-r1/dotnet-ws/client-samples.json.gz",
+        "bytes": 319209,
+        "sha256": "ae62d51f3f80ee0026a9577a92bec9c7e70512809720262a4513362c205d6687"
+      },
+      {
+        "path": "peak-30-r1/dotnet-ws/report.json",
+        "bytes": 58728,
+        "sha256": "7a40ad58c65b68c5d02e984e7a9a73173cfc3ea5127c75360df804db1cd413d6"
+      },
+      {
+        "path": "peak-30-r1/fixture.json",
+        "bytes": 537957,
+        "sha256": "04630d94cacae7bd090d5b0f4166fa725f62011c0d8202b00dfedde5409d649f"
+      },
+      {
+        "path": "peak-30-r1/python-ws/backend.json",
+        "bytes": 214328,
+        "sha256": "05a5ea6620838f6c3aad40bb0c8c512c0d56feb20d4eb4600b0a2e73ef648349"
+      },
+      {
+        "path": "peak-30-r1/python-ws/client-samples.json.gz",
+        "bytes": 318739,
+        "sha256": "43dd4be9caddb8cc045494d2df464ceae55b404c1a90e291b9e4797e0d3bd9d9"
+      },
+      {
+        "path": "peak-30-r1/python-ws/report.json",
+        "bytes": 58696,
+        "sha256": "f3cf37b6e349fb3429200cab0df8f7e0672da1a0367986c50b7754d33839240a"
+      },
+      {
+        "path": "peak-30-r2/dotnet-signalr/backend.json",
+        "bytes": 188026,
+        "sha256": "1a8f9b9d7cb50c7063a74f78c1c4fce312ac526e9ab8bd2909cbccf98d4ff9e7"
+      },
+      {
+        "path": "peak-30-r2/dotnet-signalr/client-samples.json.gz",
+        "bytes": 321282,
+        "sha256": "d4d40a14997f5416ec39023a7fcbf94adc402a02f064dfc199fde0987648b49d"
+      },
+      {
+        "path": "peak-30-r2/dotnet-signalr/report.json",
+        "bytes": 58690,
+        "sha256": "2ced41567dd6d7502f73ae57aef74d09166df51f214a6818de763bec9e429982"
+      },
+      {
+        "path": "peak-30-r2/dotnet-ws/backend.json",
+        "bytes": 188017,
+        "sha256": "45ea5df5aab5a5e19a64ffd59bb6ad5247082151171081b6e8990cdc45bf66e2"
+      },
+      {
+        "path": "peak-30-r2/dotnet-ws/client-samples.json.gz",
+        "bytes": 322015,
+        "sha256": "005c408042f979c7e735fd81eafa3e60e14d4fe941600f4a0d2fdf43c3169035"
+      },
+      {
+        "path": "peak-30-r2/dotnet-ws/report.json",
+        "bytes": 58708,
+        "sha256": "074044f0b65d35f0b811cc1d2a06e94ab719ebc053e67063284a4a6cb9cacf0a"
+      },
+      {
+        "path": "peak-30-r2/fixture.json",
+        "bytes": 537874,
+        "sha256": "fee442d4d48e98c907f2beae3af89a0eabfdc5ea0647196ca2567d78cf8f88e1"
+      },
+      {
+        "path": "peak-30-r2/python-ws/backend.json",
+        "bytes": 214363,
+        "sha256": "8a2919ac8ac30685375aa4b101ec52c08840413996699c5fe20cb995e4f07287"
+      },
+      {
+        "path": "peak-30-r2/python-ws/client-samples.json.gz",
+        "bytes": 320071,
+        "sha256": "af191242b827b0b0e4d7aaffa3f29fa5b906c1c1847aa5736646175eb5ebbae8"
+      },
+      {
+        "path": "peak-30-r2/python-ws/report.json",
+        "bytes": 58706,
+        "sha256": "d472fb9b412e11a4bed9d6ad07bf08201b696fce0db70cf6619982c9d1bb5326"
+      },
+      {
+        "path": "peak-30-r3/dotnet-signalr/backend.json",
+        "bytes": 188012,
+        "sha256": "fb757da0dc4a0b8e9068349959a79eefe0d489ea8fb14eb9cfe23c7c760f16df"
+      },
+      {
+        "path": "peak-30-r3/dotnet-signalr/client-samples.json.gz",
+        "bytes": 323300,
+        "sha256": "7223b7cb3bda114766ebe964d766670e62b558ea4f412f86501bf681855b1e28"
+      },
+      {
+        "path": "peak-30-r3/dotnet-signalr/report.json",
+        "bytes": 58735,
+        "sha256": "9527267286a3808a0fd28ff47db0ee9c0161cb11bbb7a3c19938c57829c18800"
+      },
+      {
+        "path": "peak-30-r3/dotnet-ws/backend.json",
+        "bytes": 187770,
+        "sha256": "7a52d709d60727a05bb85ab75e2f9764687a9da52707a6699d9f07e237f9f5b8"
+      },
+      {
+        "path": "peak-30-r3/dotnet-ws/client-samples.json.gz",
+        "bytes": 322820,
+        "sha256": "fe1ebd4b539602db1cae57be81c0a1f336fced1528093f264662a86e8b36bcfa"
+      },
+      {
+        "path": "peak-30-r3/dotnet-ws/report.json",
+        "bytes": 58710,
+        "sha256": "9762dc7f19962b5e17e8fbfaf1c33015cba3a7e2773a9ee4e2f296b6e7cc8125"
+      },
+      {
+        "path": "peak-30-r3/fixture.json",
+        "bytes": 537942,
+        "sha256": "29f032bac186ec2251ca23a4c187dbe2952e6036ff321bd20a47ceedac3da920"
+      },
+      {
+        "path": "peak-30-r3/python-ws/backend.json",
+        "bytes": 214354,
+        "sha256": "b27a8bb09c98c47cfaf803120249cd3fc51f180afa560d0b1d4aa3015b7c7bd1"
+      },
+      {
+        "path": "peak-30-r3/python-ws/client-samples.json.gz",
+        "bytes": 322478,
+        "sha256": "2b8aea92b5b85bcf87b4e4fbeb4840417995118d5102813b32df7e464af5ca05"
+      },
+      {
+        "path": "peak-30-r3/python-ws/report.json",
+        "bytes": 58698,
+        "sha256": "60f171e0353639f509328ffc31444e197237852ddba4fe4c176a07bb7491d207"
+      }
+    ]
+  },
+  {
+    "path": "evidence/primary-burst.tar.gz",
+    "bytes": 6628084,
+    "sha256": "85e1b8d85b41075cbdcfa200b9a28e83004202669541d3eb936c3c4944810399",
+    "files": [
+      {
+        "path": "burst-20-r1/dotnet-signalr/backend.json",
+        "bytes": 328365,
+        "sha256": "b7d440f4b9a4682a9740835ea5f986c16c680940b956c05c5b4f4f4366defbd8"
+      },
+      {
+        "path": "burst-20-r1/dotnet-signalr/client-samples.json.gz",
+        "bytes": 232444,
+        "sha256": "4cceba3af17a0bc594829766f06434fe41cbfd696d5f64fea135c58db73a0d21"
+      },
+      {
+        "path": "burst-20-r1/dotnet-signalr/report.json",
+        "bytes": 39946,
+        "sha256": "1f3cf9d9256ce7b758864d297bccd5fa6e2eb34e9f9f84ef536cc6a453438307"
+      },
+      {
+        "path": "burst-20-r1/dotnet-ws/backend.json",
+        "bytes": 328113,
+        "sha256": "624237b59c23d98bf446e9635ca96ea4bbdf7c5d94ed0e5be599ac4a213fa919"
+      },
+      {
+        "path": "burst-20-r1/dotnet-ws/client-samples.json.gz",
+        "bytes": 234008,
+        "sha256": "23425f6d32c82c4547ea12dd71a1e3a1629482182bf12cd3d7485d9b33dc516f"
+      },
+      {
+        "path": "burst-20-r1/dotnet-ws/report.json",
+        "bytes": 39979,
+        "sha256": "d91301184dd1dfbc17327b0501a774a335ba9728bf354daf7f07232777403b98"
+      },
+      {
+        "path": "burst-20-r1/fixture.json",
+        "bytes": 1021856,
+        "sha256": "4c9feb635145b5dd41aaa07bfcd2082513c98efdbf8435891f72ee1831434685"
+      },
+      {
+        "path": "burst-20-r1/python-ws/backend.json",
+        "bytes": 374030,
+        "sha256": "0adcc1cf3b908e76719481d9421d526a88c82411e0fde3d9feb6555def24723a"
+      },
+      {
+        "path": "burst-20-r1/python-ws/client-samples.json.gz",
+        "bytes": 232508,
+        "sha256": "b25340b70b7b95f002c6e55fc99cecf9baf2b36f4ef289941dc1d185e97f0543"
+      },
+      {
+        "path": "burst-20-r1/python-ws/report.json",
+        "bytes": 40017,
+        "sha256": "d66129c9f94a70f658f70cdf0cd71dbbdbc677a264f2d3e25ab43624a7c259b2"
+      },
+      {
+        "path": "burst-20-r2/dotnet-signalr/backend.json",
+        "bytes": 328293,
+        "sha256": "9067972e6b6b6a4b7a1c6119e2223b1389ac76e61af658906ffea147168c5c41"
+      },
+      {
+        "path": "burst-20-r2/dotnet-signalr/client-samples.json.gz",
+        "bytes": 235680,
+        "sha256": "00647a7ba2c42eac3e3950738fee2515527abd56c9bfbdce72a052c5eeff2905"
+      },
+      {
+        "path": "burst-20-r2/dotnet-signalr/report.json",
+        "bytes": 40032,
+        "sha256": "a735fa41d24da94caa13668b7ad3d98481daed2c8c6dbf2ca228c1489c3db0b5"
+      },
+      {
+        "path": "burst-20-r2/dotnet-ws/backend.json",
+        "bytes": 328069,
+        "sha256": "55997958ec94e1aefbed304766e7f4367ef25da871701b116b68d1480a4c8e80"
+      },
+      {
+        "path": "burst-20-r2/dotnet-ws/client-samples.json.gz",
+        "bytes": 235488,
+        "sha256": "ab0389d288976294c7e13e0aaa3bdec8be5dd1af3633a25a5d83be9515473ed2"
+      },
+      {
+        "path": "burst-20-r2/dotnet-ws/report.json",
+        "bytes": 40028,
+        "sha256": "b11fd45ee04091d3fdcb9137de5e511e43055f7a9f53e35c6b378524cf8b1dbb"
+      },
+      {
+        "path": "burst-20-r2/fixture.json",
+        "bytes": 1021838,
+        "sha256": "28a930d9d75719f6e93b2828a408bf94125d2540e137db86a8a98c15aa28bf2e"
+      },
+      {
+        "path": "burst-20-r2/python-ws/backend.json",
+        "bytes": 373740,
+        "sha256": "1eb08fc17aecc687014f19ace88b912bf7d07d5763028214bf4566e700ed8d6e"
+      },
+      {
+        "path": "burst-20-r2/python-ws/client-samples.json.gz",
+        "bytes": 235434,
+        "sha256": "d375b6fcde8f3d3b10df3789f284d64cf4e915ae7b6a290d54c62984e549bc0f"
+      },
+      {
+        "path": "burst-20-r2/python-ws/report.json",
+        "bytes": 40029,
+        "sha256": "9a0a35c76a95388a9df8d4ce0542f32a0c6bdfab99a50cfbf0e6ef9a6b71a37e"
+      },
+      {
+        "path": "burst-20-r3/dotnet-signalr/backend.json",
+        "bytes": 328249,
+        "sha256": "641bd93922402942808d7e9fce63f47d0654f4175a3c9651035598a739ea6afb"
+      },
+      {
+        "path": "burst-20-r3/dotnet-signalr/client-samples.json.gz",
+        "bytes": 236430,
+        "sha256": "d71c9e19314545161ede5194258e47794fb6e362e6f7c78af178a0ad13f18341"
+      },
+      {
+        "path": "burst-20-r3/dotnet-signalr/report.json",
+        "bytes": 39994,
+        "sha256": "4e2db4c3cda2b70ed24eef86df07432e1f1b6b8c769c18fdc88bf531fd468ae1"
+      },
+      {
+        "path": "burst-20-r3/dotnet-ws/backend.json",
+        "bytes": 328339,
+        "sha256": "2fd2e4f81feb7ea4b85dda68396f404205593373574cfc4afdbd3c7913c338cd"
+      },
+      {
+        "path": "burst-20-r3/dotnet-ws/client-samples.json.gz",
+        "bytes": 235564,
+        "sha256": "48eaf821ae8a8ed8d3b43a267753435cfc18263736653275abe3a2370fc98bd4"
+      },
+      {
+        "path": "burst-20-r3/dotnet-ws/report.json",
+        "bytes": 40049,
+        "sha256": "3daf22c5711c595fab47a4ad7c4a711c4991d118f2af9093a142138be58fd482"
+      },
+      {
+        "path": "burst-20-r3/fixture.json",
+        "bytes": 1021816,
+        "sha256": "af51b7d2aee81a7926a83be95510f2cad631c3c657d1d150107fee75837d9812"
+      },
+      {
+        "path": "burst-20-r3/python-ws/backend.json",
+        "bytes": 373991,
+        "sha256": "cffff69ccc0d710f13c46d77419d929ecf9b0676123a5fd2a787919a2f28a57a"
+      },
+      {
+        "path": "burst-20-r3/python-ws/client-samples.json.gz",
+        "bytes": 236059,
+        "sha256": "d09540efb1c5269a8d524e87ab9743246101a963bc4f669fb375d39fcea36de1"
+      },
+      {
+        "path": "burst-20-r3/python-ws/report.json",
+        "bytes": 39995,
+        "sha256": "50143a9e50ebf826a73b67b3321f73c46f0bc563b789f16dc65d67de2a8273a1"
+      },
+      {
+        "path": "burst-30-r1/dotnet-signalr/backend.json",
+        "bytes": 329493,
+        "sha256": "74015d11eaf98520a74707f78446a3d067e3886fc5a022fd8b8d89fe3fdca73d"
+      },
+      {
+        "path": "burst-30-r1/dotnet-signalr/client-samples.json.gz",
+        "bytes": 347266,
+        "sha256": "53efa4f2ee41af668c3b8b146c7b3f4499a21b2b3448a790ce0be5705ef2ee85"
+      },
+      {
+        "path": "burst-30-r1/dotnet-signalr/report.json",
+        "bytes": 58780,
+        "sha256": "864a88d09a5c6d04e73706166df42f82b7792e91436a480bc9f23c68133be388"
+      },
+      {
+        "path": "burst-30-r1/dotnet-ws/backend.json",
+        "bytes": 329750,
+        "sha256": "b6c8af4286673989963b627c13e864452f3bd1a70b81766f98db7e5ddb213ecc"
+      },
+      {
+        "path": "burst-30-r1/dotnet-ws/client-samples.json.gz",
+        "bytes": 345890,
+        "sha256": "f387146613e4fa4d2239543fa9f2e55048d9ce61d7d97f32cc3df009635cdfd8"
+      },
+      {
+        "path": "burst-30-r1/dotnet-ws/report.json",
+        "bytes": 58795,
+        "sha256": "7a1c813dca862cab4d0fa77978bf8930f491410122d511da227f5bff446666da"
+      },
+      {
+        "path": "burst-30-r1/fixture.json",
+        "bytes": 1021856,
+        "sha256": "4c9feb635145b5dd41aaa07bfcd2082513c98efdbf8435891f72ee1831434685"
+      },
+      {
+        "path": "burst-30-r1/python-ws/backend.json",
+        "bytes": 375372,
+        "sha256": "6c161edfd368558096193426be9d1548b4b3ba09bac8b48b08e527cbb06a46ac"
+      },
+      {
+        "path": "burst-30-r1/python-ws/client-samples.json.gz",
+        "bytes": 346588,
+        "sha256": "1f8c0caf6431ed7b26aeaf078fba6534c56ba771d5a5ea52396e16d4684d6215"
+      },
+      {
+        "path": "burst-30-r1/python-ws/report.json",
+        "bytes": 58790,
+        "sha256": "48695bc76151bfd0c0b58db93c14592fbc54b11d5ccdbce59aa366e25449308f"
+      },
+      {
+        "path": "burst-30-r2/dotnet-signalr/backend.json",
+        "bytes": 329505,
+        "sha256": "624b98a00b2859dfbc9173bd44afb109cbad143c7c0255b337c090795ea3ca6c"
+      },
+      {
+        "path": "burst-30-r2/dotnet-signalr/client-samples.json.gz",
+        "bytes": 352904,
+        "sha256": "e764857167fa7be58a44a2fc55e80ff8dd6a646b290fb1f17847e917d230642a"
+      },
+      {
+        "path": "burst-30-r2/dotnet-signalr/report.json",
+        "bytes": 58780,
+        "sha256": "cbb16cccde7ba749c579e83b4078ec6918902894700beebc23d9bfb3059cf37d"
+      },
+      {
+        "path": "burst-30-r2/dotnet-ws/backend.json",
+        "bytes": 329226,
+        "sha256": "52c2593b6171aa4b7e3ef16070cf3e5f966dbd428eb1d1b834bca23601a84a11"
+      },
+      {
+        "path": "burst-30-r2/dotnet-ws/client-samples.json.gz",
+        "bytes": 356839,
+        "sha256": "b43d22f614f9ab9f0c4f2875ca0c00524209209bd22d5f72af8ce274dceffca1"
+      },
+      {
+        "path": "burst-30-r2/dotnet-ws/report.json",
+        "bytes": 58841,
+        "sha256": "6e75b19f1d06e6e41e0c1a50d52dd2d9e98a7c5caa6227caccb5f68dd93301ee"
+      },
+      {
+        "path": "burst-30-r2/fixture.json",
+        "bytes": 1021838,
+        "sha256": "28a930d9d75719f6e93b2828a408bf94125d2540e137db86a8a98c15aa28bf2e"
+      },
+      {
+        "path": "burst-30-r2/python-ws/backend.json",
+        "bytes": 375859,
+        "sha256": "65f64f9a3148eebded90d5492437de32fb02bbd6827ae97e025b7df43c3dcbcc"
+      },
+      {
+        "path": "burst-30-r2/python-ws/client-samples.json.gz",
+        "bytes": 352049,
+        "sha256": "c163a8013713c7cb79533ca9e3e7bbca03f225acfb0240a9a4c2b182c39596f5"
+      },
+      {
+        "path": "burst-30-r2/python-ws/report.json",
+        "bytes": 58812,
+        "sha256": "7818f116da8a88aae2138289e8003897332418ca00216b8a08656ea9a09a1e35"
+      },
+      {
+        "path": "burst-30-r3/dotnet-signalr/backend.json",
+        "bytes": 329560,
+        "sha256": "0e0d7ea3d1a94bc72aab442662e7118d07d97fed13d6ae7a75bc5b0f6907f492"
+      },
+      {
+        "path": "burst-30-r3/dotnet-signalr/client-samples.json.gz",
+        "bytes": 352415,
+        "sha256": "45195448b0c07597a976455f8b18ae0e90a159d1f352ef9bbfb009c3ed5f4edd"
+      },
+      {
+        "path": "burst-30-r3/dotnet-signalr/report.json",
+        "bytes": 58838,
+        "sha256": "071aa8ac5042857afac3ad613016febc5ade5844761a63454dd515a5b804418f"
+      },
+      {
+        "path": "burst-30-r3/dotnet-ws/backend.json",
+        "bytes": 329254,
+        "sha256": "e9a02cfa4d8ea48257cbb274dc0834752d2bf5a9af9a2d418030c74d06d23c6f"
+      },
+      {
+        "path": "burst-30-r3/dotnet-ws/client-samples.json.gz",
+        "bytes": 354166,
+        "sha256": "1de9ddf2ffe57eb2025f975c41fedc481fa1897f51f308a02b3caa159d5773c2"
+      },
+      {
+        "path": "burst-30-r3/dotnet-ws/report.json",
+        "bytes": 58856,
+        "sha256": "bb884627d2891a40d3f83089fd1c2f53e0e62ce346e19301a4785d003ca93fd6"
+      },
+      {
+        "path": "burst-30-r3/fixture.json",
+        "bytes": 1021816,
+        "sha256": "af51b7d2aee81a7926a83be95510f2cad631c3c657d1d150107fee75837d9812"
+      },
+      {
+        "path": "burst-30-r3/python-ws/backend.json",
+        "bytes": 374994,
+        "sha256": "54003f3cef5fa9b8f84fd913038d9977507ae92faafab194d89876232c0da959"
+      },
+      {
+        "path": "burst-30-r3/python-ws/client-samples.json.gz",
+        "bytes": 352862,
+        "sha256": "61137a4c41d0217ba38f2200156fbf505e5436f53958da070037a5a5bc0de049"
+      },
+      {
+        "path": "burst-30-r3/python-ws/report.json",
+        "bytes": 58852,
+        "sha256": "f8c532ff243c5825f0b5cdd0ce134a09574f5fcf9d436278f596d028c6423630"
+      }
+    ]
+  },
+  {
+    "path": "evidence/initial-smoke.tar.gz",
+    "bytes": 38899,
+    "sha256": "b1007e5863488ef94761a96cd8c977108ade9db5aac51a2fb55784195f4f791e",
+    "files": [
+      {
+        "path": "peak-30-r1/dotnet-ws/incomplete.json",
+        "bytes": 335,
+        "sha256": "445bc868a63c8915e4aab131b2e92a609ba911a994b22f5ecf9cfeef664141a2"
+      },
+      {
+        "path": "peak-30-r1/fixture.json",
+        "bytes": 59117,
+        "sha256": "ccf9f91208480f35a4a54fd971171d1776416136252c5beb5d826ee4a0d71b8d"
+      },
+      {
+        "path": "peak-30-r1/python-ws/backend.json",
+        "bytes": 32891,
+        "sha256": "5e4f936a65bd05f44a51e6d8971b8e5d0786e69078809d1ed03410598944d3d3"
+      },
+      {
+        "path": "peak-30-r1/python-ws/client-samples.json.gz",
+        "bytes": 23495,
+        "sha256": "5cbc619df891e93ea3036ce45cd4ade8ca2d0975dd2ba05ad4034f538701107c"
+      },
+      {
+        "path": "peak-30-r1/python-ws/report.json",
+        "bytes": 58396,
+        "sha256": "4b357e3e434983f01354c22d3048f076547fff0d9b66a465f44d027ae1c19942"
+      }
+    ]
+  },
+  {
+    "path": "evidence/validated-smoke.tar.gz",
+    "bytes": 96579,
+    "sha256": "6f2ebaf9a8f1dc5ec17e2c7ecc259a50083b12d78802e3483941404049b9b711",
+    "files": [
+      {
+        "path": "peak-30-r1/dotnet-signalr/backend.json",
+        "bytes": 23630,
+        "sha256": "6776c441222d4784ef2e039399581463f033ba7be7348f7df7313b2acec3046e"
+      },
+      {
+        "path": "peak-30-r1/dotnet-signalr/client-samples.json.gz",
+        "bytes": 23527,
+        "sha256": "b389d026f059865bd35dff1108e847c15d5dcf42d470c98c381eaf59f3ca3a8e"
+      },
+      {
+        "path": "peak-30-r1/dotnet-signalr/report.json",
+        "bytes": 58338,
+        "sha256": "c10e9590aeee8d25357d1215914ddb8f118421a085eb03858919c35dc41ff5c0"
+      },
+      {
+        "path": "peak-30-r1/dotnet-ws/backend.json",
+        "bytes": 23880,
+        "sha256": "4251af03c8a6dd3bf9ae76af8ec3899e9de6cfdd6b79676bbf60678af50f987e"
+      },
+      {
+        "path": "peak-30-r1/dotnet-ws/client-samples.json.gz",
+        "bytes": 23107,
+        "sha256": "daa85e1a0b438a144b9132ec4dbf64b6607176075c23202296c9a17ab9716224"
+      },
+      {
+        "path": "peak-30-r1/dotnet-ws/report.json",
+        "bytes": 58405,
+        "sha256": "6b73d654ed8c8712e3511e15b24a40d87d1c8d02dbe973bbaab5b7816b486576"
+      },
+      {
+        "path": "peak-30-r1/fixture.json",
+        "bytes": 59117,
+        "sha256": "ccf9f91208480f35a4a54fd971171d1776416136252c5beb5d826ee4a0d71b8d"
+      },
+      {
+        "path": "peak-30-r1/python-ws/backend.json",
+        "bytes": 27385,
+        "sha256": "7712462d9446226e4797f27fa3c5d7b42d8c3eedea815a613db6baaef0d489f2"
+      },
+      {
+        "path": "peak-30-r1/python-ws/client-samples.json.gz",
+        "bytes": 23560,
+        "sha256": "561f26d501c053b829a5f5dc48d205dc2dbd2fac345b226b023acec013e5bd43"
+      },
+      {
+        "path": "peak-30-r1/python-ws/report.json",
+        "bytes": 58495,
+        "sha256": "708658f89049d9a9377b1740674c8fab45b7d76cb045ff8fd4e40286cdc7822d"
+      }
+    ]
+  }
+]

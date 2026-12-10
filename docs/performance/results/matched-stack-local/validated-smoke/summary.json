@@ -1,0 +1,509 @@
+{
+  "method": "matched three-stack replay",
+  "commit": "87762e8c1dc72eee52eeea98dd150b1e526609c7",
+  "python": "3.11.15 (main, Mar  3 2026, 00:52:57) [Clang 21.0.0 (clang-2100.0.123.102)]",
+  "dotnet": "10.0.405",
+  "platform": "darwin",
+  "logical_cpus": 28,
+  "total_trials": 3,
+  "results": [
+    {
+      "stack": "python-ws",
+      "profile": "peak",
+      "seed": 42,
+      "fixture_sha256": "ccf9f91208480f35a4a54fd971171d1776416136252c5beb5d826ee4a0d71b8d",
+      "sessions": 30,
+      "browsers": 1,
+      "measured_seconds": 6,
+      "offered_per_minute": 5000,
+      "committed": 500,
+      "actual_per_minute": 5000.0,
+      "poll_ms": 100,
+      "final_targets": 38,
+      "correct": true,
+      "final_state_correct": true,
+      "source_query_mapping_ms": {
+        "n": 58,
+        "p50": 0.275,
+        "p95": 0.375,
+        "p99": 0.573,
+        "max": 0.573,
+        "negative": 0
+      },
+      "incremental_query_ms": {
+        "n": 58,
+        "p50": 0.275,
+        "p95": 0.375,
+        "p99": 0.573,
+        "max": 0.573,
+        "negative": 0
+      },
+      "full_query_ms": {
+        "n": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null,
+        "negative": 0
+      },
+      "facts_per_batch": {
+        "n": 58,
+        "p50": 9,
+        "p95": 30,
+        "p99": 38,
+        "max": 38,
+        "negative": 0
+      },
+      "children_per_batch": {
+        "n": 58,
+        "p50": 8,
+        "p95": 9,
+        "p99": 17,
+        "max": 17,
+        "negative": 0
+      },
+      "changed_rows_per_batch": {
+        "n": 58,
+        "p50": 2,
+        "p95": 2,
+        "p99": 2,
+        "max": 2,
+        "negative": 0
+      },
+      "measured_poll_count": 58,
+      "full_poll_count": 0,
+      "measurement_start_epoch_ms": 1796935591651.4749,
+      "measurement_end_epoch_ms": 1796935597651.4749,
+      "browser_clock_offset_probes": [
+        {
+          "before": {
+            "offset_ms": 0.191162109375,
+            "round_trip_ms": 0.79833984375,
+            "lower_ms": -0.2080078125,
+            "upper_ms": 0.59033203125
+          },
+          "after": {
+            "offset_ms": 0.298095703125,
+            "round_trip_ms": 1.10009765625,
+            "lower_ms": -0.251953125,
+            "upper_ms": 0.84814453125
+          }
+        }
+      ],
+      "clock_note": "Cross-process epoch timings are unadjusted; inspect browser clock offset bounds and negative samples.",
+      "cache_rules_projection_ms": {
+        "n": 58,
+        "p50": 0.137,
+        "p95": 0.237,
+        "p99": 0.265,
+        "max": 0.265,
+        "negative": 0
+      },
+      "peak_sampled_rss_mib": 50.62,
+      "startup_preclient_rss_mib": 48.05,
+      "warmup_end_rss_mib": 50.38,
+      "cpu_percent_one_core": 4.45,
+      "cpu_sample_elapsed_seconds": 6.002048790920526,
+      "max_sampled_queue": 1,
+      "writer_lag_ms": {
+        "n": 60,
+        "p50": 2.573,
+        "p95": 3.006,
+        "p99": 3.11,
+        "max": 3.11,
+        "negative": 0
+      },
+      "backend_failures": 0,
+      "raw_client_samples_exported": true,
+      "worst_t1_p95": 99.605,
+      "worst_t3_p95": 5.305,
+      "worst_t4_p95": 0.8,
+      "worst_e2e_p95": 103.092,
+      "worst_alert_receipt_p95": 101.471,
+      "worst_alert_visible_p95": 99.599,
+      "missing": 0,
+      "alert_mismatches": 0,
+      "intermediate_row_mismatches": 0,
+      "worst_client_metrics": {
+        "t1": {
+          "p50": 49.458,
+          "p95": 99.605,
+          "p99": 101.956,
+          "max": 101.956
+        },
+        "t3": {
+          "p50": 4.542,
+          "p95": 5.305,
+          "p99": 7.31,
+          "max": 7.31
+        },
+        "t4": {
+          "p50": 0.6,
+          "p95": 0.8,
+          "p99": 0.9,
+          "max": 0.9
+        },
+        "e2e": {
+          "p50": 52.603,
+          "p95": 103.092,
+          "p99": 105.441,
+          "max": 105.441
+        },
+        "alert": {
+          "p50": 101.471,
+          "p95": 101.471,
+          "p99": 101.471,
+          "max": 101.471
+        },
+        "alert_visible": {
+          "p50": 99.599,
+          "p95": 99.599,
+          "p99": 99.599,
+          "max": 99.599
+        },
+        "planned_receipt": {
+          "p50": 55.028,
+          "p95": 106.614,
+          "p99": 112.124,
+          "max": 112.124
+        }
+      },
+      "median_lightweight_payload_bytes": 24530,
+      "min_browser_render_correlation_pct": 100.0,
+      "total_revision_gaps": 0,
+      "max_browser_clock_probe_round_trip_ms": 1.10009765625
+    },
+    {
+      "stack": "dotnet-ws",
+      "profile": "peak",
+      "seed": 42,
+      "fixture_sha256": "ccf9f91208480f35a4a54fd971171d1776416136252c5beb5d826ee4a0d71b8d",
+      "sessions": 30,
+      "browsers": 1,
+      "measured_seconds": 6,
+      "offered_per_minute": 5000,
+      "committed": 500,
+      "actual_per_minute": 5000.0,
+      "poll_ms": 100,
+      "final_targets": 38,
+      "correct": true,
+      "final_state_correct": true,
+      "source_query_mapping_ms": {
+        "n": 58,
+        "p50": 0.465,
+        "p95": 0.575,
+        "p99": 0.691,
+        "max": 0.691,
+        "negative": 0
+      },
+      "incremental_query_ms": {
+        "n": 58,
+        "p50": 0.465,
+        "p95": 0.575,
+        "p99": 0.691,
+        "max": 0.691,
+        "negative": 0
+      },
+      "full_query_ms": {
+        "n": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null,
+        "negative": 0
+      },
+      "facts_per_batch": {
+        "n": 58,
+        "p50": 9,
+        "p95": 30,
+        "p99": 37,
+        "max": 37,
+        "negative": 0
+      },
+      "children_per_batch": {
+        "n": 58,
+        "p50": 8,
+        "p95": 9,
+        "p99": 16,
+        "max": 16,
+        "negative": 0
+      },
+      "changed_rows_per_batch": {
+        "n": 58,
+        "p50": 2,
+        "p95": 2,
+        "p99": 2,
+        "max": 2,
+        "negative": 0
+      },
+      "measured_poll_count": 58,
+      "full_poll_count": 0,
+      "measurement_start_epoch_ms": 1796935602758.009,
+      "measurement_end_epoch_ms": 1796935608758.009,
+      "browser_clock_offset_probes": [
+        {
+          "before": {
+            "offset_ms": 0.18359375,
+            "round_trip_ms": 0.77490234375,
+            "lower_ms": -0.203857421875,
+            "upper_ms": 0.571044921875
+          },
+          "after": {
+            "offset_ms": 0.30712890625,
+            "round_trip_ms": 1.2060546875,
+            "lower_ms": -0.2958984375,
+            "upper_ms": 0.91015625
+          }
+        }
+      ],
+      "clock_note": "Cross-process epoch timings are unadjusted; inspect browser clock offset bounds and negative samples.",
+      "cache_rules_projection_ms": {
+        "n": 58,
+        "p50": 0.102,
+        "p95": 0.196,
+        "p99": 0.227,
+        "max": 0.227,
+        "negative": 0
+      },
+      "peak_sampled_rss_mib": 119.41,
+      "startup_preclient_rss_mib": 102.08,
+      "warmup_end_rss_mib": 112.44,
+      "cpu_percent_one_core": 12.48,
+      "cpu_sample_elapsed_seconds": 6.000285749789327,
+      "max_sampled_queue": 1,
+      "writer_lag_ms": {
+        "n": 60,
+        "p50": 2.55,
+        "p95": 3.101,
+        "p99": 3.207,
+        "max": 3.207,
+        "negative": 0
+      },
+      "backend_failures": 0,
+      "raw_client_samples_exported": true,
+      "worst_t1_p95": 98.795,
+      "worst_t3_p95": 3.641,
+      "worst_t4_p95": 0.7,
+      "worst_e2e_p95": 100.476,
+      "worst_alert_receipt_p95": 91.601,
+      "worst_alert_visible_p95": 89.796,
+      "missing": 0,
+      "alert_mismatches": 0,
+      "intermediate_row_mismatches": 0,
+      "worst_client_metrics": {
+        "t1": {
+          "p50": 45.186,
+          "p95": 98.795,
+          "p99": 102.805,
+          "max": 102.805
+        },
+        "t3": {
+          "p50": 2.671,
+          "p95": 3.641,
+          "p99": 5.35,
+          "max": 5.35
+        },
+        "t4": {
+          "p50": 0.6,
+          "p95": 0.7,
+          "p99": 0.8,
+          "max": 0.8
+        },
+        "e2e": {
+          "p50": 46.901,
+          "p95": 100.476,
+          "p99": 104.302,
+          "max": 104.302
+        },
+        "alert": {
+          "p50": 91.601,
+          "p95": 91.601,
+          "p99": 91.601,
+          "max": 91.601
+        },
+        "alert_visible": {
+          "p50": 89.796,
+          "p95": 89.796,
+          "p99": 89.796,
+          "max": 89.796
+        },
+        "planned_receipt": {
+          "p50": 50.577,
+          "p95": 103.199,
+          "p99": 108.774,
+          "max": 108.774
+        }
+      },
+      "median_lightweight_payload_bytes": 24498,
+      "min_browser_render_correlation_pct": 100.0,
+      "total_revision_gaps": 0,
+      "max_browser_clock_probe_round_trip_ms": 1.2060546875
+    },
+    {
+      "stack": "dotnet-signalr",
+      "profile": "peak",
+      "seed": 42,
+      "fixture_sha256": "ccf9f91208480f35a4a54fd971171d1776416136252c5beb5d826ee4a0d71b8d",
+      "sessions": 30,
+      "browsers": 1,
+      "measured_seconds": 6,
+      "offered_per_minute": 5000,
+      "committed": 500,
+      "actual_per_minute": 5000.0,
+      "poll_ms": 100,
+      "final_targets": 38,
+      "correct": true,
+      "final_state_correct": true,
+      "source_query_mapping_ms": {
+        "n": 59,
+        "p50": 0.445,
+        "p95": 0.607,
+        "p99": 0.641,
+        "max": 0.641,
+        "negative": 0
+      },
+      "incremental_query_ms": {
+        "n": 59,
+        "p50": 0.445,
+        "p95": 0.607,
+        "p99": 0.641,
+        "max": 0.641,
+        "negative": 0
+      },
+      "full_query_ms": {
+        "n": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null,
+        "negative": 0
+      },
+      "facts_per_batch": {
+        "n": 59,
+        "p50": 9,
+        "p95": 30,
+        "p99": 38,
+        "max": 38,
+        "negative": 0
+      },
+      "children_per_batch": {
+        "n": 59,
+        "p50": 8,
+        "p95": 9,
+        "p99": 17,
+        "max": 17,
+        "negative": 0
+      },
+      "changed_rows_per_batch": {
+        "n": 59,
+        "p50": 2,
+        "p95": 2,
+        "p99": 3,
+        "max": 3,
+        "negative": 0
+      },
+      "measured_poll_count": 59,
+      "full_poll_count": 0,
+      "measurement_start_epoch_ms": 1796935613368.678,
+      "measurement_end_epoch_ms": 1796935619368.678,
+      "browser_clock_offset_probes": [
+        {
+          "before": {
+            "offset_ms": 0.208984375,
+            "round_trip_ms": 0.76220703125,
+            "lower_ms": -0.172119140625,
+            "upper_ms": 0.590087890625
+          },
+          "after": {
+            "offset_ms": 0.37744140625,
+            "round_trip_ms": 1.10107421875,
+            "lower_ms": -0.173095703125,
+            "upper_ms": 0.927978515625
+          }
+        }
+      ],
+      "clock_note": "Cross-process epoch timings are unadjusted; inspect browser clock offset bounds and negative samples.",
+      "cache_rules_projection_ms": {
+        "n": 59,
+        "p50": 0.121,
+        "p95": 0.183,
+        "p99": 0.274,
+        "max": 0.274,
+        "negative": 0
+      },
+      "peak_sampled_rss_mib": 121.34,
+      "startup_preclient_rss_mib": 102.84,
+      "warmup_end_rss_mib": 114.33,
+      "cpu_percent_one_core": 14.75,
+      "cpu_sample_elapsed_seconds": 5.998842041008174,
+      "max_sampled_queue": 1,
+      "writer_lag_ms": {
+        "n": 60,
+        "p50": 2.489,
+        "p95": 3.009,
+        "p99": 3.179,
+        "max": 3.179,
+        "negative": 0
+      },
+      "backend_failures": 0,
+      "raw_client_samples_exported": true,
+      "worst_t1_p95": 99.336,
+      "worst_t3_p95": 4.026,
+      "worst_t4_p95": 0.8,
+      "worst_e2e_p95": 101.148,
+      "worst_alert_receipt_p95": 53.376,
+      "worst_alert_visible_p95": 52.839,
+      "missing": 0,
+      "alert_mismatches": 0,
+      "intermediate_row_mismatches": 0,
+      "worst_client_metrics": {
+        "t1": {
+          "p50": 59.347,
+          "p95": 99.336,
+          "p99": 102.26,
+          "max": 102.26
+        },
+        "t3": {
+          "p50": 2.935,
+          "p95": 4.026,
+          "p99": 6.129,
+          "max": 6.129
+        },
+        "t4": {
+          "p50": 0.6,
+          "p95": 0.8,
+          "p99": 0.9,
+          "max": 0.9
+        },
+        "e2e": {
+          "p50": 61.194,
+          "p95": 101.148,
+          "p99": 104.328,
+          "max": 104.328
+        },
+        "alert": {
+          "p50": 53.376,
+          "p95": 53.376,
+          "p99": 53.376,
+          "max": 53.376
+        },
+        "alert_visible": {
+          "p50": 52.839,
+          "p95": 52.839,
+          "p99": 52.839,
+          "max": 52.839
+        },
+        "planned_receipt": {
+          "p50": 65.741,
+          "p95": 105.037,
+          "p99": 108.576,
+          "max": 108.576
+        }
+      },
+      "median_lightweight_payload_bytes": 26885,
+      "min_browser_render_correlation_pct": 100.0,
+      "total_revision_gaps": 0,
+      "max_browser_clock_probe_round_trip_ms": 1.10107421875
+    }
+  ]
+}

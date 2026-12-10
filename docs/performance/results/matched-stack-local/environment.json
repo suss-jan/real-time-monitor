@@ -1,0 +1,89 @@
+{
+  "cpu_model": "Apple M3 Ultra",
+  "architecture": "arm64",
+  "logical_cpus": 28,
+  "physical_cores": 28,
+  "ram_bytes": 103079215104,
+  "ram_gib": 96,
+  "os": "macOS 26.5.1",
+  "os_build": "25F80",
+  "power": "AC",
+  "python": "3.11.15",
+  "python_sqlite": "3.53.4",
+  "dotnet_sqlite": "3.53.3",
+  "dotnet_sdk": "10.0.405",
+  "dotnet_runtime": "10.0.16",
+  "aspnet_runtime": "10.0.16",
+  "node": "22.23.1",
+  "chromium": "133.0.6943.16",
+  "playwright": "1.50.0",
+  "runtime_architectures": {
+    "python": "arm64",
+    "node": "arm64",
+    "dotnet": "arm64",
+    "chromium": "mac-arm64"
+  },
+  "tested_commit": "87762e8c1dc72eee52eeea98dd150b1e526609c7",
+  "base_commit": "ab16ce1f71b14d46143409ae60ba1cea0523844f",
+  "dotnet_runtime_config": {
+    "runtimeOptions": {
+      "tfm": "net10.0",
+      "frameworks": [
+        {
+          "name": "Microsoft.NETCore.App",
+          "version": "10.0.0"
+        },
+        {
+          "name": "Microsoft.AspNetCore.App",
+          "version": "10.0.0"
+        }
+      ],
+      "configProperties": {
+        "System.GC.Server": true,
+        "System.Reflection.Metadata.MetadataUpdater.IsSupported": false,
+        "System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": false
+      }
+    }
+  },
+  "configuration_reload": false,
+  "build": "Release",
+  "poll_ms": 100,
+  "source_cadence_ms": 100,
+  "warmup_seconds": 20,
+  "measurement_seconds": 60,
+  "burst_recovery_seconds": 60,
+  "profiles": {
+    "normal": 1000,
+    "high": 2000,
+    "peak": 5000,
+    "burst": 10000
+  },
+  "sessions": [
+    20,
+    30
+  ],
+  "browser_sessions": 1,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "repetitions": 3,
+  "exception_rate": 0.1,
+  "live_diagnostics": false,
+  "raw_samples": true,
+  "sqlite_writer_pragmas": {
+    "journal_mode": "WAL",
+    "synchronous": "NORMAL"
+  },
+  "publication_queue_capacity": 64,
+  "full_reconciliation_seconds": 30,
+  "ui_viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "ui_visible_rows": 30,
+  "background_control": "No overlapping benchmark/build jobs; unrelated user workloads not terminated; no CPU affinity or exclusive host reservation. Sleep inhibited during primary run.",
+  "timezone": "Asia/Hong_Kong",
+  "local_run_date": "2026-12-11"
+}

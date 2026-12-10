@@ -1,0 +1,10 @@
+{
+  "phase": "interrupted",
+  "total_trials": 3,
+  "samples": [],
+  "stack": "dotnet-ws",
+  "profile": "peak",
+  "seed": 42,
+  "sessions": 30,
+  "error": "readiness timeout"
+}
