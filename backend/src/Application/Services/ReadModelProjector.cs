@@ -7,12 +7,12 @@ namespace Monitoring.Application.Services;
 /// <summary>Converts domain observations and evaluations to the stable UI contract.</summary>
 internal static class ReadModelProjector
 {
-    public static TargetSummary Target(MonitoredTarget state, ReleaseEvaluation release,
+    public static TargetSummary Target(MonitoredTarget state, ScheduleEvaluation schedule,
         PriceEvaluation price, int openCount)
     {
         var p = state.Parent ?? throw new InvalidOperationException("Cannot project an unknown parent.");
         var m = state.Metadata;
-        var status = MonitoringAssessment.Determine(release.Alert.Outcome, price.Alert.Outcome, openCount) switch
+        var status = MonitoringAssessment.Determine(schedule.Alert.Outcome, price.Alert.Outcome, openCount) switch
         {
             MonitoringStatus.Late => "Late",
             MonitoringStatus.AtRisk => "At risk",
@@ -23,8 +23,8 @@ internal static class ReadModelProjector
             p.Strategy, p.Side, p.Quantity, p.CreatedAt, m?.StartAt, m?.EndAt,
             m?.Client, m?.Account, m?.FlowType, m?.OrderType, m?.LimitPrice,
             m?.MinParticipationPct, m?.MaxParticipationPct, m?.TargetParticipationPct,
-            m?.ParentStatus, state.Schedules.Count > 0 ? release.Expected : null,
-            release.Generated, release.ShortfallPp, state.WorkOrders.Count, m?.ReferencePrice,
+            m?.ParentStatus, state.Schedules.Count > 0 ? schedule.Expected : null,
+            schedule.Generated, schedule.ShortfallPp, state.WorkOrders.Count, m?.ReferencePrice,
             price.CurrentPrice, price.SignedMovePct, price.AdverseMovePct,
             m?.Currency == "USD" && price.CurrentPrice is { } current ? current * p.Quantity : null,
             status, openCount);
@@ -37,8 +37,8 @@ internal static class ReadModelProjector
             .Select(s => new ScheduleDto(s.ScheduleId, s.ExpectedAt, s.ExpectedQuantity)).ToArray()));
 
     public static AlertDto Alert(MonitoringAlert alert) => new(alert.AlertId, alert.TargetId, alert.RuleKey,
-        alert.Rule == AlertRule.Release ? "High" : "Review", alert.State.ToString(),
-        alert.ObservedValue, alert.Threshold, alert.Rule == AlertRule.Release ? "pp" : "%",
+        alert.Rule == AlertRule.ScheduleShortfall ? "High" : "Review", alert.State.ToString(),
+        alert.ObservedValue, alert.Threshold, alert.Rule == AlertRule.ScheduleShortfall ? "pp" : "%",
         alert.OpenedAt, alert.ChangedAt, alert.ClearReason?.ToString());
 
     public static DashboardSummary Dashboard(IReadOnlyList<TargetSummary> rows, bool enriched)

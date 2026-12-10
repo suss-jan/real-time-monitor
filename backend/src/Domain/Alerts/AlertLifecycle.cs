@@ -1,6 +1,6 @@
 namespace Monitoring.Domain.Alerts;
 
-public enum AlertRule { Release, Price }
+public enum AlertRule { ScheduleShortfall, Price }
 public enum RuleOutcome { Breached, Healthy, Unavailable, NotApplicable }
 public enum AlertState { Open, Cleared }
 public enum AlertClearReason { Recovered, NoLongerApplicable }
@@ -14,7 +14,7 @@ public sealed record MonitoringAlert(string TargetId, AlertRule Rule, AlertState
 {
     public string RuleKey => Rule switch
     {
-        AlertRule.Release => "release",
+        AlertRule.ScheduleShortfall => "schedule-shortfall",
         AlertRule.Price => "price",
         _ => throw new ArgumentOutOfRangeException(nameof(Rule)),
     };

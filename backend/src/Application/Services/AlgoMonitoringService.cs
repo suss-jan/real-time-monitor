@@ -49,12 +49,12 @@ public sealed class AlgoMonitoringService(RuleSettings settings) : IMonitoringIn
             {
                 var target = _state.Get(id);
                 if (target.Parent is null) continue;
-                var release = ReleaseRule.Evaluate(target, batch.AsOf, settings);
+                var schedule = ScheduleShortfallRule.Evaluate(target, batch.AsOf, settings);
                 var price = PriceRule.Evaluate(target, _state.GetQuote(target), batch.AsOf, settings);
-                ApplyAlert(id, release.Alert, batch.AsOf, changedAlerts);
+                ApplyAlert(id, schedule.Alert, batch.AsOf, changedAlerts);
                 ApplyAlert(id, price.Alert, batch.AsOf, changedAlerts);
 
-                var row = ReadModelProjector.Target(target, release, price, _alerts.CountOpen(id));
+                var row = ReadModelProjector.Target(target, schedule, price, _alerts.CountOpen(id));
                 if (!_rows.TryGetValue(id, out var old) || old != row)
                 {
                     _rows[id] = row;
