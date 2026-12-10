@@ -26,3 +26,8 @@ identifies the committed source tree; the manifest itself is excluded from its i
 - Root launcher, uv-managed development environment, synthetic benchmark profiles,
   permanent benchmark reports and independent append-position source retrieval.
 - See [performance decisions](docs/performance/PERFORMANCE.md) and [ADRs](docs/decisions/).
+
+## Independent local benchmark measurement corrections
+
+- Measure backend CPU from the warm-up boundary and divide by the actual monotonic sample interval; the prior numerator omitted the first 100 ms. Applies equally to all stacks.
+- Retain an incomplete trial in consolidated JSON and HTML when execution aborts, with its exception type and fixture identity. Raw logs remain local pending sanitisation.

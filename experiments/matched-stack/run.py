@@ -272,12 +272,12 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                     pages.append(page)
                     browser_clocks.append(dict(before=await browser_clock_probe(page)))
             started=time.perf_counter();start_epoch=now();window_start=start_epoch+lo;window_end=start_epoch+hi;cpu0=cpu1=0
-            warmed_rss=None
+            c=monitor.cpu_times();cpu0=c.user+c.system
+            cpu_started=time.perf_counter()
+            warmed_rss=monitor.memory_info().rss/2**20
             for b in fixture["batches"][1:]:
                 tick=b["tick"];deadline=started+tick/1000
                 await asyncio.sleep(max(0,deadline-time.perf_counter()))
-                if tick==lo+STEP:
-                    c=monitor.cpu_times();cpu0=c.user+c.system;warmed_rss=monitor.memory_info().rss/2**20;rss.append(warmed_rss)
                 before=now();write_batch(db,b);after=now();clock_commits[tick]=after
                 if lo<tick<=hi:
                     lags.append(max(0,(time.perf_counter()-deadline)*1000))
@@ -305,8 +305,12 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                     live.update(phase="warm-up" if tick<=lo else "measurement" if tick<=hi else "recovery",
                                 samples=live_samples)
                     atomic_json(folder.parents[1]/"live.json",live)
+                if tick==lo:
+                    c=monitor.cpu_times();cpu0=c.user+c.system;cpu_started=time.perf_counter()
+                    warmed_rss=monitor.memory_info().rss/2**20;rss.append(warmed_rss)
                 if tick==hi:
                     c=monitor.cpu_times();cpu1=c.user+c.system
+                    cpu_elapsed=time.perf_counter()-cpu_started
             if live is not None:
                 live["phase"]="drain and validation";atomic_json(folder.parents[1]/"live.json",live)
             last=fixture["batches"][-1]["tick"]
@@ -356,7 +360,8 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                 clock_note="Cross-process epoch timings are unadjusted; inspect browser clock offset bounds and negative samples.",
                 cache_rules_projection_ms=dist([s["apply"] for s in samples]),
                 peak_sampled_rss_mib=round(max(rss),2),startup_preclient_rss_mib=round(idle_rss,2),warmup_end_rss_mib=round(warmed_rss,2),
-                cpu_percent_one_core=round(100*(cpu1-cpu0)/fixture["measure"],2),
+                cpu_percent_one_core=round(100*(cpu1-cpu0)/cpu_elapsed,2),
+                cpu_sample_elapsed_seconds=cpu_elapsed,
                 max_sampled_queue=max((s["depth"] for s in samples),default=None),
                 writer_lag_ms=dist(lags),backend_failures=raw["failures"],client_results=client_results,
                 raw_client_samples_exported=export_raw)
@@ -414,7 +419,17 @@ async def main(args):
                         for stack in order:
                             live.update(phase="connecting",stack=stack,profile=profile,seed=seed,sessions=sessions,samples=[])
                             atomic_json(out/"live.json",live)
-                            result=await trial(stack,fixture,fingerprint,sessions,args.browsers,args.poll_ms,case/stack,pw,states,final,rows_at,live if args.monitor else None,args.raw_samples)
+                            try:
+                                result=await trial(stack,fixture,fingerprint,sessions,args.browsers,args.poll_ms,case/stack,pw,states,final,rows_at,live if args.monitor else None,args.raw_samples)
+                            except BaseException as exc:
+                                result=dict(stack=stack,profile=profile,seed=seed,fixture_sha256=fingerprint,
+                                    sessions=sessions,browsers=args.browsers,poll_ms=args.poll_ms,
+                                    measured_seconds=args.seconds,offered_per_minute=RATES[profile],
+                                    correct=False,status="incomplete",error_type=type(exc).__name__)
+                                atomic_json(case/stack/"incomplete.json",result)
+                                summary["results"].append(result)
+                                atomic_json(out/"summary.json",summary)
+                                raise
                             summary["results"].append(result)
                             atomic_json(out/"summary.json",summary)
                             live["phase"]="trial complete";atomic_json(out/"live.json",live)
