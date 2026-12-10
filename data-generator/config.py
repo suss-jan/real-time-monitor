@@ -18,8 +18,8 @@ class Simulation:
 
 @dataclass(frozen=True)
 class Targets:
-    initial_count: int = 100
-    arrivals_per_second: int = 10
+    initial_count: int = 10
+    arrivals_per_second: int = 5
     min_quantity: int = 10000
     max_quantity: int = 100000
 

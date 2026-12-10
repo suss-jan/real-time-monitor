@@ -100,3 +100,26 @@ workorders:
             with closing(prepare_database(path,True,"fictional-session-test",stamp(NOW))):
                 with self.assertRaises(RuntimeError):
                     prepare_database(path,True,"fictional-session-next",stamp(NOW))
+
+    def test_functional_defaults_produce_mixed_monitoring_conditions(self):
+        c = load_config(CONFIG)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/"demo.db"
+            with closing(prepare_database(path, True, "fictional-session-test", stamp(NOW))) as db:
+                s = Simulation(c, db, "fictional-session-test")
+                s.tick(0, 0, NOW, initial=True)
+                for tick in range(100, 45100, 100):
+                    s.tick(tick, tick-100, NOW+timedelta(milliseconds=tick))
+                asof = stamp(NOW+timedelta(seconds=45))
+                rows = db.execute("""
+                    SELECT t.qty,
+                      (SELECT COALESCE(SUM(expected_qty),0) FROM expected_schedule e
+                       WHERE e.target_id=t.target_id AND e.expected_at<=?),
+                      (SELECT COALESCE(SUM(quantity),0) FROM work_order w WHERE w.target_id=t.target_id)
+                    FROM target t
+                """, (asof,)).fetchall()
+                evaluated = [100*(expected-generated)/qty for qty,expected,generated in rows if expected>0]
+                late = sum(v>=10 for v in evaluated)
+                self.assertGreater(late,0)
+                self.assertLess(late,len(evaluated)/2)
+                self.assertGreater(sum(generated<qty for qty,_,generated in rows),0)

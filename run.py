@@ -34,7 +34,7 @@ def setup():
 
 
 def build():
-    checked(["dotnet", "build", "backend/ExecutionMonitoring.slnx", "-c", "Release"])
+    checked(["dotnet", "build", "backend/src/Api/Monitoring.Api.csproj", "-c", "Release"])
 
 
 def assert_free(port):
@@ -141,7 +141,7 @@ def main(argv=None):
                         choices=("start", "setup", "test", "benchmark", "microbenchmark", "verify"))
     parser.add_argument("profile", nargs="?", help="Benchmark workload profile (benchmark only)")
     parser.add_argument("--skip-verify", action="store_true", help="Explicitly bypass source integrity preflight")
-    parser.add_argument("--strict", action="store_true", help="Treat local configuration differences as errors")
+    parser.add_argument("--strict", action="store_true", help="Verify the full repository, including docs, tests and configuration")
     args = parser.parse_args(argv)
     if args.profile is not None and args.command != "benchmark":
         parser.error("profile is valid only with benchmark")
@@ -151,7 +151,7 @@ def main(argv=None):
         parser.error("--strict cannot be combined with --skip-verify")
     if args.skip_verify:
         print("WARNING: source integrity verification explicitly skipped.", flush=True)
-    elif not verify_source(strict=args.strict):
+    elif not verify_source(strict=args.strict, command="start" if args.command == "verify" else args.command):
         raise SystemExit(1)
     if args.command == "verify":
         return

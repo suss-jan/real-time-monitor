@@ -21,14 +21,15 @@ export function DashboardPage({ onOpen }: { onOpen: (id: string) => void }) {
   if (!dashboard || !alerts) return <p>Loading snapshot…</p>;
   const open = alerts.filter(a => a.state === 'Open');
   const cards = [
-    ['Active / Total Orders', num(dashboard.active) + ' / ' + num(dashboard.total)],
+    [dashboard.active == null ? 'Pending generation / Total Orders' : 'Active / Total Orders',
+      num(dashboard.active ?? dashboard.generationPending) + ' / ' + num(dashboard.total)],
     ['Open / Total Notional USD', money(dashboard.openNotionalUsd) + ' / ' + money(dashboard.totalNotionalUsd)],
     ['Late', num(dashboard.late)], ['At risk', num(dashboard.atRisk)],
     ['Open alerts', num(dashboard.openAlerts)], ['On-track rate', pct(dashboard.onTrackPct)],
   ];
   return <>
     <div className="between page-title"><h2>Order coverage overview</h2><small>Current source session · all markets</small></div>
-    <p className="muted coverage">{coverage === 'base' ? 'Base source coverage · gross generated quantity is not a fill · unavailable fields shown as —' : 'Enriched source coverage · reference and market prices supplied by backend'}</p>
+    <p className="muted coverage">{coverage === 'base' ? 'Base source coverage · pending generation is not actual active status · unavailable fields shown as —' : 'Enriched source coverage · reference and market prices supplied by backend'}</p>
     <div className="kpis">{cards.map(([label, value], i) => <section key={label} className={'metric metric-' + i}>
       <strong>{value}</strong><small>{label}</small>
     </section>)}</div>

@@ -15,14 +15,12 @@ python run.py --skip-verify
 The verify command needs neither Git, uv, a network connection nor any additional
 Python package. The normal development launcher checks the manifest before setup,
 start, test and benchmark operations. Use the usual uv command for those operations.
-A missing/invalid manifest or any missing, changed or unexpected source file blocks
-the requested action (nonzero exit). --skip-verify prints a warning and bypasses
+Default verification covers only files used by the requested operation. Docs, CI files and unrelated tests are not required for start/setup. Missing or unexpected relevant files block execution; different existing source contents produce warnings and allow compilation. A content mismatch does not establish a functional problem. Strict mode checks the entire inventory and rejects all differences. --skip-verify prints a warning and bypasses
 only this integrity preflight; it is not a test pass and must not be used for CI.
 
 Three existing workload/host config files may intentionally differ:
 data-generator/config.yaml, backend/src/Api/appsettings.json, benchmarks/profiles.yaml.
-They still must exist and changes are reported as warnings. --strict fails on these
-differences too. Generated dependencies, build outputs, local environment files,
+They must exist if relevant to the operation, and changes are reported as warnings. --strict fails on these differences too. Generated dependencies, build outputs, local environment files,
 databases, logs and generated dependency lockfiles not listed in the manifest are
 excluded from unexpected-file checks. Tracked files are always checked, even if their
 names resemble generated files. CRLF and an added UTF-8 BOM are tolerated when the

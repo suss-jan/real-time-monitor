@@ -18,7 +18,7 @@ public sealed record AlertDto(string AlertId, string TargetId, string RuleId, st
 public sealed record GroupSummary(string Name, int Total, int Late, int AtRisk, int Alerts);
 public sealed record DashboardSummary(int? Active, int Total, decimal? OpenNotionalUsd,
     decimal? TotalNotionalUsd, int Late, int? AtRisk, int OpenAlerts, int Evaluated,
-    double? OnTrackPct, IReadOnlyList<GroupSummary> Markets, IReadOnlyList<GroupSummary> Strategies);
+    double? OnTrackPct, IReadOnlyList<GroupSummary> Markets, IReadOnlyList<GroupSummary> Strategies, int? GenerationPending = null);
 public sealed record Snapshot(string SessionId, long Revision, DateTimeOffset SourceAsOf, string Coverage,
     IReadOnlyList<TargetSummary> Orders, IReadOnlyList<TargetDetail> Details,
     IReadOnlyList<AlertDto> Alerts, DashboardSummary Dashboard);

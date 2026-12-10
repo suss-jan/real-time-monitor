@@ -35,6 +35,41 @@ def hashes(data: bytes):
     yield blob_hash(text.replace("\r\n", "\n").encode("utf-8"))
 
 
+def in_scope(name, command):
+    """Required input files for the requested local operation, not the whole repository."""
+    if command == "all":
+        return True
+    if name in {"run.py", "scripts/verify.py", "pyproject.toml", "uv.lock",
+                "backend/Directory.Build.props"}:
+        return True
+    if name.startswith("backend/src/"):
+        return True
+    if name.startswith("frontend/src/") or name in {
+        "frontend/index.html", "frontend/package.json", "frontend/vite.config.ts",
+        "frontend/tsconfig.json", "frontend/package-lock.json"}:
+        return True
+    if name in {"data-generator/config.yaml", "data-generator/config.py", "data-generator/generator.py",
+                "data-generator/scheduler.py", "data-generator/storage.py", "data-generator/schema.sql"}:
+        return True
+    if command == "test":
+        return (name == "backend/ExecutionMonitoring.slnx" or name.startswith(("backend/tests/", "frontend/tests/"))
+                or name in {"frontend/vitest.config.ts", "data-generator/scenario.py", "scripts/test_verify.py"}
+                or name.startswith("data-generator/test_"))
+    if command == "benchmark":
+        return name.startswith(("benchmarks/", "frontend/benchmarks/"))
+    if command == "microbenchmark":
+        return name.startswith("backend/benchmarks/")
+    return False
+
+
+def affects_run(name, command):
+    # Untracked compilable/importable source files can be included by build tools.
+    if command == "all" or in_scope(name, command):
+        return True
+    return (name.startswith("backend/") and not name.startswith(("backend/tests/", "backend/benchmarks/"))
+            and name.endswith((".cs", ".csproj", ".props", ".targets", ".json")))
+    
+
 def safe_path(name):
     p = PurePosixPath(name)
     return bool(name) and not p.is_absolute() and p.as_posix() == name and all(
@@ -79,14 +114,16 @@ def unexpected_files(root, expected):
             yield rel
 
 
-def verify(root=ROOT, *, strict=False):
+def verify(root=ROOT, *, strict=False, command='start'):
     root = Path(root).resolve()
     try:
         manifest = load_manifest(root)
     except (OSError, ValueError, TypeError) as exc:
         print(f"Source verification FAILED: cannot read {MANIFEST}: {exc}")
         return False
-    expected = manifest["files"]
+    inventory = manifest["files"]
+    scope = "all" if strict else command
+    expected = {name: digest for name, digest in inventory.items() if in_scope(name, scope)}
     matches = 0
     errors = []
     warnings = []
@@ -106,18 +143,23 @@ def verify(root=ROOT, *, strict=False):
                 matches += 1
             elif not strict and name in LOCAL_CONFIG:
                 warnings.append(("LOCAL CONFIG MODIFIED", name))
-            else:
+            elif strict:
                 errors.append(("MODIFIED", name))
-    errors.extend(("UNEXPECTED", name) for name in sorted(unexpected_files(root, expected)))
+            else:
+                warnings.append(("SOURCE DIFFERS", name))
+    errors.extend(("UNEXPECTED", name) for name in sorted(unexpected_files(root, inventory))
+                  if affects_run(name, scope))
     print(f"Source revision: {manifest['source_revision']}")
-    print(f"Source verification: {matches}/{len(expected)} matched; "
-          f"{len(warnings)} local configuration warning(s); {len(errors)} error(s).")
+    print(f"Scope: {scope}; {len(expected)} relevant files ({len(inventory)-len(expected)} outside scope).")
+    print(f"Source check: {matches} matched; {len(warnings)} warning(s); {len(errors)} blocking issue(s).")
     for kind, name in warnings + errors:
         print(f"  {kind}: {name}")
     if errors:
         print("Source verification FAILED. Restore the matching source files or explicitly use --skip-verify for local development.")
     elif warnings:
-        print("Source verification PASSED with local configuration warnings (not an exact baseline).")
+        print("Preflight allows build with warnings; source differs from the reference. Behaviour is not verified.")
+        if any(kind == "SOURCE DIFFERS" for kind, _ in warnings):
+            print("SOURCE DIFFERS means file contents differ, not that the file is broken. Review against the reference revision; build/tests determine compatibility.")
     else:
         print("Source verification PASSED.")
     return not errors

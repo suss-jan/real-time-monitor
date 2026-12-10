@@ -78,6 +78,7 @@ export interface GroupSummary {
 }
 export interface DashboardSummary {
   active: number | null;
+  generationPending?: number | null;
   total: number;
   openNotionalUsd: number | null;
   totalNotionalUsd: number | null;

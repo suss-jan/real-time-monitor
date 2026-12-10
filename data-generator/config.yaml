@@ -7,8 +7,8 @@ simulation:
   duration_seconds: 120
   batch_interval_ms: 100
 targets:
-  initial_count: 100
-  arrivals_per_second: 10
+  initial_count: 10
+  arrivals_per_second: 5
   min_quantity: 10000
   max_quantity: 100000
 schedule:

@@ -52,7 +52,10 @@ internal static class ReadModelProjector
             enriched ? rows.Count(r => r.MonitoringStatus == "At risk") : null,
             rows.Sum(r => r.OpenAlertCount), evaluated,
             evaluated > 0 ? 100d * rows.Count(r => r.MonitoringStatus == "On track") / evaluated : null,
-            Group(rows, r => r.Market), Group(rows, r => r.Strategy));
+            Group(rows, r => r.Market), Group(rows, r => r.Strategy),
+            // A generation-progress proxy, not an actual working or filled parent count.
+            rows.Count(r => r.GeneratedQuantity < r.Quantity &&
+                r.ParentStatus is not ("Filled" or "Cancelled" or "Rejected" or "Expired")));
     }
 
     private static IReadOnlyList<GroupSummary> Group(IReadOnlyList<TargetSummary> rows, Func<TargetSummary, string> key) =>

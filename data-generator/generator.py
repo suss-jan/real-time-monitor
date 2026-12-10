@@ -62,6 +62,11 @@ class Simulation:
 
 def run(config_path: Path):
     c = load_config(config_path)
+    demand = (c.targets.arrivals_per_second * c.schedule.points_per_target *
+              c.workorders.children_per_schedule * (1 - c.workorders.missing_probability))
+    if demand > c.workorders.target_rate_per_second:
+        print(f'WARNING: scheduled child demand ~{demand:.0f}/s exceeds generation budget '
+              f'{c.workorders.target_rate_per_second}/s; backlog and widespread late alerts expected.', flush=True)
     # Resolve relative to YAML, independent of launch directory.
     path = Path(os.path.abspath(config_path.parent / c.database.path))
     session = "fictional-session-" + uuid.uuid4().hex

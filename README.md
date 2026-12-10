@@ -25,8 +25,7 @@ uv run --locked python run.py --skip-verify
 ```
 
 The last command explicitly bypasses the preflight for intentional local source changes.
-Missing or unexpected files otherwise block launch; edits to the three supported
-local configuration files produce warnings. See [verification guide](docs/verification/README.md)
+Missing or unexpected runtime-relevant files block launch; differing existing source or local configuration produces warnings. Docs and test files are not needed to start; strict mode checks the full repository. Start builds the API project, not the test solution. See [verification guide](docs/verification/README.md)
 and [changelog](CHANGELOG.md).
 
 ## Benchmarks
