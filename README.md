@@ -13,6 +13,22 @@ uv run python run.py         # start all three components
 
 Open http://127.0.0.1:5173. Ctrl+C stops the stack in reverse order. The launcher waits for the simulator and backend readiness, uses the default database path, and writes component logs to .run-logs/. Edit data-generator/config.yaml for workload; set duration_seconds: 0 for continuous runs. For finite runs the launcher stops the stack when the generator finishes. Stop other processes using ports 5080/5173 before launching. Requires uv and Python 3.11+, .NET 10 SDK and Node 22.12+. See [simulator instructions](data-generator/README.md) for reset safeguards. A forced shutdown may leave a simulator lock; inspect it before removal.
 
+## Offline source integrity check
+
+The launcher checks `manifest.json` before starting, building or testing.
+You can verify manually copied source without network access or Git:
+
+```sh
+python run.py verify
+python run.py verify --strict
+uv run --locked python run.py --skip-verify
+```
+
+The last command explicitly bypasses the preflight for intentional local source changes.
+Missing or unexpected files otherwise block launch; edits to the three supported
+local configuration files produce warnings. See [verification guide](docs/verification/README.md)
+and [changelog](CHANGELOG.md).
+
 ## Benchmarks
 
 ```sh

@@ -32,3 +32,6 @@ This is a public, independent educational project. Never add actual company data
 ## Performance change policy
 - Follow docs/performance/PERFORMANCE.md: record measured evidence, hypothesis, baseline commit and profile, change rationale, correctness tests, comparable after result, limitations and next decision. Keep selected JSON results, not generated DBs or large logs. Do not invent measurements or publish private workloads.
 - Use the single root uv project for Python development commands (uv sync; uv run python ...). Spawn Python children using sys.executable to preserve the managed environment. Neither uv nor Python is required by the production runtime.
+
+## Source integrity publication
+- Update CHANGELOG.md for meaningful changes. Generate manifest.json from the committed, combined integration tree with python scripts/generate_manifest.py, then commit only the manifest. The source revision intentionally excludes that manifest-only commit. Run python run.py verify --strict in CI and never skip it. Intentional local source editing may use --skip-verify; do not report skipped verification as success.

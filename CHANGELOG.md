@@ -1,0 +1,21 @@
+# Changelog
+
+Record user-visible and verification-relevant changes here. Each published manifest
+identifies the committed source tree; the manifest itself is excluded from its inventory.
+
+## 2026-12-10 — Offline source verification
+- Add root manifest, read-only offline verifier and default launcher preflight.
+- Add explicit --skip-verify for intentional local source edits; strict verification
+  fails on configuration changes too.
+- Detect missing, modified and unexpected source files; tolerate Windows CRLF and UTF-8 BOM.
+- Add verifier regression tests and strict integration CI check.
+- No monitoring logic, schema, API or production runtime dependency changed.
+
+## Earlier integrated changes
+- Continuous YAML-configured simulator with guarded reset at a fixed database path;
+  deterministic scenario replay retained for regression checks.
+- Schedule-shortfall terminology, live-only frontend, incremental quantity cache,
+  immutable snapshot reuse and asynchronous bounded publication.
+- Root launcher, uv-managed development environment, synthetic benchmark profiles,
+  permanent benchmark reports and independent append-position source retrieval.
+- See [performance decisions](docs/performance/PERFORMANCE.md) and [ADRs](docs/decisions/).

@@ -2,7 +2,7 @@ name: Synthetic benchmark
 on:
   push:
     branches: ['integrated-testing']
-    paths: ['pyproject.toml', 'uv.lock', 'run.py', 'benchmarks/**', 'backend/**', 'data-generator/**', 'frontend/**', '.github/workflows/benchmark.yml']
+    paths: ['pyproject.toml', 'uv.lock', 'run.py', 'scripts/**', 'manifest.json', 'benchmarks/**', 'backend/**', 'data-generator/**', 'frontend/**', '.github/workflows/benchmark.yml']
   workflow_dispatch:
     inputs:
       profile:
@@ -28,6 +28,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: uv run --locked python run.py verify --strict
+      - run: uv run --locked python -m unittest discover -s scripts -v
       - run: uv run --locked python run.py setup
       - run: uv run --locked python -m unittest discover -s benchmarks -v
       - name: Verify root launcher

@@ -22,6 +22,9 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: '3.12'
+      - name: Verify committed source manifest
+        run: python run.py verify --strict
+      - run: python -m unittest discover -s scripts -v
       - run: uv sync --locked
       - run: dotnet build backend/ExecutionMonitoring.slnx -c Release
       - run: dotnet test backend/ExecutionMonitoring.slnx --no-build -c Release

@@ -1,5 +1,6 @@
 """Root entry point for the independent Algo Monitoring stack and benchmarks."""
 from pathlib import Path
+import argparse
 import contextlib
 import os
 import signal
@@ -9,6 +10,8 @@ import subprocess
 import sys
 import time
 from urllib.request import urlopen
+
+from scripts.verify import verify as verify_source
 
 ROOT = Path(__file__).resolve().parent
 API = ROOT / "backend/src/Api"
@@ -132,23 +135,40 @@ def run():
             time.sleep(.25)
 
 
-def main():
-    command = sys.argv[1] if len(sys.argv) > 1 else "start"
-    if command == "setup":
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", nargs="?", default="start",
+                        choices=("start", "setup", "test", "benchmark", "microbenchmark", "verify"))
+    parser.add_argument("profile", nargs="?", help="Benchmark workload profile (benchmark only)")
+    parser.add_argument("--skip-verify", action="store_true", help="Explicitly bypass source integrity preflight")
+    parser.add_argument("--strict", action="store_true", help="Treat local configuration differences as errors")
+    args = parser.parse_args(argv)
+    if args.profile is not None and args.command != "benchmark":
+        parser.error("profile is valid only with benchmark")
+    if args.command == "verify" and args.skip_verify:
+        parser.error("verify cannot be combined with --skip-verify")
+    if args.skip_verify and args.strict:
+        parser.error("--strict cannot be combined with --skip-verify")
+    if args.skip_verify:
+        print("WARNING: source integrity verification explicitly skipped.", flush=True)
+    elif not verify_source(strict=args.strict):
+        raise SystemExit(1)
+    if args.command == "verify":
+        return
+    if args.command == "setup":
         setup()
-    elif command == "start":
+    elif args.command == "start":
         run()
-    elif command == "test":
+    elif args.command == "test":
         checked(["dotnet", "test", "backend/ExecutionMonitoring.slnx", "-c", "Release"])
         checked([sys.executable, "-m", "unittest", "discover", "-s", "data-generator", "-v"])
+        checked([sys.executable, "-m", "unittest", "discover", "-s", "scripts", "-v"])
         checked([NPM, "test"], FRONTEND)
-    elif command == "benchmark":
+    elif args.command == "benchmark":
         from benchmarks.run_benchmark import benchmark
-        benchmark(sys.argv[2] if len(sys.argv) > 2 else "smoke")
-    elif command == "microbenchmark":
+        benchmark(args.profile or "smoke")
+    elif args.command == "microbenchmark":
         checked(["dotnet", "run", "-c", "Release", "--project", "backend/benchmarks", "--", "--filter", "*"])
-    else:
-        raise SystemExit("Usage: uv run run.py [setup|start|test|benchmark [profile]|microbenchmark]")
 
 
 if __name__ == "__main__":
