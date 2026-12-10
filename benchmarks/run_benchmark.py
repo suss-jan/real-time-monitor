@@ -63,7 +63,7 @@ def metrics_summary(path, start, end):
             grouped.setdefault(point["name"],[]).append(point["value"])
     summary = {}
     for name, values in grouped.items():
-        if name in ("monitor.source.rows","monitor.changed.rows","monitor.failures","monitor.publication.failed.revisions"):
+        if name in ("monitor.source.rows","monitor.source.incremental.rows","monitor.source.full.rows","monitor.changed.rows","monitor.failures","monitor.publication.failed.revisions"):
             summary[name] = {"sum":sum(values),"samples":len(values)}
         elif name.endswith(".total") or name.endswith(".allocated_total.bytes"):
             summary[name] = {"first":values[0],"last":values[-1],"delta":values[-1]-values[0],"samples":len(values)}

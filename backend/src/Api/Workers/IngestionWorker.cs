@@ -30,8 +30,10 @@ public sealed class IngestionWorker(IMonitoringIngestion engine, ISourceReader s
                     var started = Stopwatch.GetTimestamp();
                     var read = source.Read(cursor, reconcile);
                     telemetry.PollDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
-                    telemetry.SourceRows.Add(read.Batch.Targets.Count + read.Batch.WorkOrders.Count +
-                        read.Batch.Schedules.Count + read.Batch.Metadata.Count + read.Batch.Quotes.Count);
+                    var rowsRead = read.Batch.Targets.Count + read.Batch.WorkOrders.Count +
+                        read.Batch.Schedules.Count + read.Batch.Metadata.Count + read.Batch.Quotes.Count;
+                    telemetry.SourceRows.Add(rowsRead);
+                    (read.FullRead ? telemetry.FullReadRows : telemetry.IncrementalRows).Add(rowsRead);
                     started = Stopwatch.GetTimestamp();
                     var delta = engine.Apply(read.Batch);
                     telemetry.ApplyDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds);

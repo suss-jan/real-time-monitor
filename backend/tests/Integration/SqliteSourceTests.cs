@@ -28,12 +28,14 @@ public sealed class SqliteSourceTests
                     '2030-01-02T10:00:04.000Z','2030-01-02T10:00:05.000Z');
                 """;
             command.ExecuteNonQuery();
-            using var source = new SqliteSource(path, TimeSpan.FromSeconds(180));
+            using var source = new SqliteSource(path);
             var first = source.Read(new(null, null, null, null));
+            Assert.True(first.FullRead);
             Assert.Single(first.Batch.Targets);
             Assert.Single(first.Batch.Schedules);
             Assert.Single(first.Batch.WorkOrders);
             var idle = source.Read(first.NextCursor);
+            Assert.False(idle.FullRead);
             Assert.Empty(idle.Batch.Targets);
             Assert.Empty(idle.Batch.Schedules);
             Assert.Empty(idle.Batch.WorkOrders);
@@ -60,6 +62,7 @@ public sealed class SqliteSourceTests
             command.CommandText = "UPDATE work_order SET quantity=300 WHERE workorder_id='DEMO-W1'";
             command.ExecuteNonQuery();
             var corrected = source.Read(second.NextCursor, reconcile: true);
+            Assert.True(corrected.FullRead);
             Assert.Equal(2, corrected.Batch.Targets.Count);
             Assert.Equal(2, corrected.Batch.Schedules.Count);
             Assert.Contains(corrected.Batch.WorkOrders, w => w.WorkOrderId == "DEMO-W1" && w.Quantity == 300);
