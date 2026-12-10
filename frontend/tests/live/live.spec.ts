@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-test('real local source delivers snapshot, order detail and changing session clock', async ({page}) => {
+test('backend supplies live snapshot, changing clock, grid detail and alerts', async ({page}) => {
   await page.goto('/');
   await expect(page.getByText('Live source', {exact:false})).toBeVisible({timeout: 15000});
   await expect(page.getByRole('heading',{name:'Order coverage overview'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Next demo event'})).toHaveCount(0);
-  const clock = page.getByText(/Simulated session ·/);
+  await expect(page.getByLabel('Data coverage')).toHaveCount(0);
+  const clock = page.getByText(/Source as of ·/);
   const first = await clock.innerText();
   await expect.poll(() => clock.innerText(), {timeout: 15000}).not.toBe(first);
   await page.getByRole('link',{name:'Orders',exact:true}).click();
@@ -15,7 +16,18 @@ test('real local source delivers snapshot, order detail and changing session clo
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading',{name:'DEMO-T-000000 · FICTION-00'})).toBeVisible();
   await dialog.getByRole('button',{name:'Schedule',exact:true}).click();
+  await expect(dialog.getByRole('button',{name:'Schedule',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(dialog.getByText('Per-point quantity',{exact:true})).toBeVisible();
   await expect(dialog.getByText('DEMO-T-000000-S0',{exact:true})).toBeVisible();
+  await dialog.getByRole('button',{name:'Alerts',exact:true}).click();
+  await expect(dialog.getByRole('columnheader',{name:'Clear reason'})).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
+  await page.getByRole('link',{name:/Alerts/}).click();
+  await expect(page.getByRole('heading',{name:'Alerts',exact:true})).toBeVisible();
+  await expect(page.locator('th').filter({hasText:'Clear reason'})).toBeVisible();
+  await expect(page.getByRole('spinbutton',{name:'Schedule tolerance'})).toHaveCount(0);
+  await page.getByRole('combobox',{name:'Alert state'}).selectOption('Cleared');
+  await page.getByRole('button',{name:'Dark mode'}).click();
+  await expect(page.getByRole('button',{name:'Light mode'})).toBeVisible();
 });

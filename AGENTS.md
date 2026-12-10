@@ -26,3 +26,5 @@ This is a public, independent educational project. Never add actual company data
 - For new business behaviour, write a deterministic failing test first, implement the minimum change, then refactor. For existing behaviour, add characterization tests before moving code. Prefer domain tests; use integration tests for SQLite and contract boundaries and a few browser journeys.
 - Follow KISS and YAGNI. Add an abstraction only for a demonstrated independent change axis. Keep rules explicit while there are few, and do not add persistence, generic repositories, queues, microservices or a rule-engine framework without evidence.
 - Preserve wire compatibility where practical; document additive fields and migration decisions. Acknowledge unverified behaviour and run CI before proposing a merge.
+
+- The runtime frontend must remain backend-only. Use the separate data-generator for synthetic streams; test-only fixtures may model explicit API payloads but must not duplicate business rules or appear in the application bundle.

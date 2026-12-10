@@ -2,7 +2,7 @@
 name = "fictional-order-source"
 version = "0.2.0"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["PyYAML==6.0.2"]
 
 [tool.uv]
 package = false

@@ -65,7 +65,7 @@ public sealed class MonitoringTests
     [InlineData(401, false)]
     [InlineData(400, true)]
     [InlineData(0, true)]
-    public void ReleaseThresholdUsesParentQuantity(long generated, bool late)
+    public void ShortfallThresholdUsesParentQuantity(long generated, bool late)
     {
         var engine = new AlgoMonitoringService(new RuleSettings());
         var now = Start.AddMinutes(10);

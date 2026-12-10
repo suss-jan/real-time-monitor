@@ -22,6 +22,8 @@ builder.Services.AddOptions<SqliteSourceOptions>().BindConfiguration("DataSource
     {
         if (builder.Configuration["Ingestion:DatabasePath"] is { } legacyPath)
             o.DatabasePath = legacyPath;
+        if (!string.IsNullOrWhiteSpace(o.DatabasePath))
+            o.DatabasePath = Path.GetFullPath(o.DatabasePath, builder.Environment.ContentRootPath);
     })
     .Validate(o => !string.IsNullOrWhiteSpace(o.DatabasePath) &&
         o.LookbackSourceSeconds >= 0 && o.CommandTimeoutSeconds > 0)
@@ -30,7 +32,7 @@ builder.Services.AddOptions<PublicationOptions>().BindConfiguration("Publication
     .Validate(o => o.BufferCapacity > 0 && o.TimeoutMs > 0)
     .ValidateOnStart();
 var ruleSettings = builder.Configuration.GetSection("Alerts").Get<RuleSettings>() ?? new RuleSettings();
-if (!double.IsFinite(ruleSettings.ReleaseThresholdPp) || ruleSettings.ReleaseThresholdPp <= 0 ||
+if (!double.IsFinite(ruleSettings.ShortfallThresholdPp) || ruleSettings.ShortfallThresholdPp <= 0 ||
     !double.IsFinite(ruleSettings.PriceThresholdPct) || ruleSettings.PriceThresholdPct <= 0 ||
     ruleSettings.QuoteMaxAgeSeconds <= 0) throw new InvalidOperationException("Invalid demo rule settings.");
 builder.Services.AddSingleton(ruleSettings);

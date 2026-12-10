@@ -1,27 +1,20 @@
-# Independent source generator v2
+# Independent synthetic source
 
-This is a new synthetic schema and writer, not a modification of any existing source. It uses fictional instrument IDs, clients and accounts; all prices and times are invented. Python standard library only. The backend may open the database read-only while the generator is the sole writer.
+## Continuous simulator (default)
+Requires Python 3.11+. From the repository root:
 
 ```sh
-cd data-generator
-python -m unittest -v
-python generator.py --db ../demo.db --orders 24
-# Or continuously generate new facts into a DIFFERENT new path:
-python generator.py --db ../stream.db --mode stream --speed 120
-# With uv if preferred:
-uv run python generator.py --db ../base.db --base-only
+python -m pip install -r data-generator/requirements.txt
+python data-generator/generator.py
 ```
 
-All outputs are new files; existing paths are rejected. Delete or rename a disposable demo database manually before recreating it. Do not point this tool at a real source. WAL is configured on the writer only.
+Edit only `data-generator/config.yaml`. Relative paths resolve against that file; default `../demo.db` is the repository-root database used by the API. Stop the backend and generator before restarting a run. The simulator deletes and recreates a recognized disposable synthetic DB at the same path by default; it refuses foreign DBs, links, existing journal sidecars and concurrent simulator writers. It does not remove sidecars or overwrite arbitrary existing files. A stale .simulator.lock after abnormal termination must be inspected and removed manually only after confirming the old process has stopped. Reset is not hot replacement of an open database. Set reset_existing: false to refuse replacement. A fresh session ID is generated for each run. No resume of a partially generated run.
 
-## Data facts
+Parameters control initial Targets, independent arrivals per second, planned points, positive quantity split, child rate budget, children per point, early/late/missing children and visibility delay. The heap's eligibility time is internal, not a source release event. Source time advances with real UTC batch times. A transaction commits facts and the source clock together. available_at is the writer's batch timestamp immediately before commit, an approximation of commit visibility, not a measured network latency. WorkOrders are gross generation observations, never fills. Optional fictional reference/quote feeds are disabled by default. The requested rate is a cap: insufficient due work, deliberate omissions, or writer limitations can reduce achieved rate. Backlogs are reported, not silently hidden. The simulation aborts on transaction errors or pacing more than one second behind; the next run resets. duration_seconds: 0 runs until interrupted. At a finite stop pending generation/visibility work remains reported, not fabricated or drained beyond the duration.
 
-- target: parent quantity, side, instrument and strategy.
-- expected_schedule: per-point planned quantities sum to the parent quantity; generated upfront. The effective time is not a creation watermark.
-- work_order: append-only gross child-generation facts. Some generation timestamps precede already-visible records. Status is illustrative New; no fill, cancellation or actual release claims.
-- target_metadata and market_price: optional fictional enrichment; currency and reference price are explicit. Base-only mode leaves both tables empty.
-- source_clock: atomic simulation clock and session identity; timestamp strings are fixed-width ISO 8601 UTC. Snapshot mode stops at the cutoff, while stream mode advances it.
-
-Use generated_at for event semantics, available_at for independent simulator arrival measurements. A real source may not provide the latter. No derived alerts, shortfalls, executed quantity or dashboard aggregates are stored in the source. Schedule rules, reference semantics and lifecycle are demo assumptions.
-
-The default workload is small and intentionally deterministic. A larger order count exercises record volume; this is not a calibrated events/second load generator. Stress profiles and session rollover remain future work.
+## Deterministic regression scenario
+```sh
+python data-generator/scenario.py --db scenario.db --mode stream --speed 60
+python -m unittest discover -s data-generator -v
+```
+The historical finite-session replay is retained for functional integration tests; it still requires a new DB path and has no reset behavior. The same independent schema is shared by both modes. No real source, proprietary schema, internal data, or production rate claims. The continuous simulator is not yet a measured benchmark harness.

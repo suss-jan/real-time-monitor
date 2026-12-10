@@ -5,18 +5,19 @@ Requires .NET 10 SDK and a NEW fictional database from data-generator. This is a
 From the repository root:
 
 ```sh
-python data-generator/generator.py --db demo.db
+python -m pip install -r data-generator/requirements.txt
+python data-generator/generator.py
 dotnet test backend/ExecutionMonitoring.slnx
-dotnet run --project backend/src/Api -- --urls http://127.0.0.1:5080 --DataSource:Sqlite:DatabasePath "$(pwd)/demo.db"
+dotnet run --project backend/src/Api -- --urls http://127.0.0.1:5080
 ```
 
-Use an absolute database path (PowerShell: `"$PWD/demo.db"`). The API connects with SQLite ReadOnly mode. The generator is the only writer. Browse http://127.0.0.1:5080/api/monitoring/snapshot, /health/ready, and the SignalR hub /hubs/monitoring. The JSON shape matches the TypeScript contract. Use integrated-testing for the complete application; mock mode remains available.
+The default DB path resolves against the API content root to repository-root demo.db. Stop the backend before resetting the simulator. An absolute --DataSource:Sqlite:DatabasePath override remains available. The API connects with SQLite ReadOnly mode. The generator is the only writer. Browse http://127.0.0.1:5080/api/monitoring/snapshot, /health/ready, and the SignalR hub /hubs/monitoring. The JSON shape matches the TypeScript contract. Use integrated-testing for the complete application; the frontend requires a valid backend snapshot.
 
 ## Scope
 - Four project layers: Domain, Application, Infrastructure, API. Infrastructure contains both outbound adapters (read-only SQLite and SignalR publication). The API hosts inbound HTTP and polling; the application owns narrow ports. See [architecture v0.4](../docs/architecture/v0.4.md).
 - Source cursor with overlap + periodic full reconciliation. The simulator has a generated-time index and UTC timestamps. Schedules and metadata refresh on initial load, new targets or reconciliation. The committed synthetic source clock is the query horizon; this is not a general assumption about other databases.
 - Single writer; cached parent and detail projections; source-clock evaluation of schedule boundaries; instrument-target relationship index.
-- Gross generated quantity is a proxy. No actual fills, parent changes, order lifecycle events, production connectivity or execution APIs.
+- Gross generated quantity measures observed generation, not actual release or fills. No actual fills, parent changes, order lifecycle events, production connectivity or execution APIs.
 - SignalR sends contiguous revisions and heartbeats. Full snapshots are consistent at each revision. Alert and row updates are emitted together. Detail history is broadcast in this demo, not scoped yet.
 - Configurable rule thresholds. Unknown reference/quote data does not create or clear a breach. Previously open alerts retain their last observation while data is unavailable. A terminal target closes an applicable alert as NoLongerApplicable, not Recovered.
 - Built-in metrics and traces, optional OTLP exporter via OTEL_EXPORTER_OTLP_ENDPOINT; no technical metrics in business UI.

@@ -1,7 +1,7 @@
 import type { TargetDetail } from '../../shared/contracts/monitoring';
 import { num, time } from '../../shared/ui/format';
 
-export function ReleaseChart({ detail, asOf, quantity }: { detail: TargetDetail; asOf: string; quantity: number }) {
+export function ScheduleChart({ detail, asOf, quantity }: { detail: TargetDetail; asOf: string; quantity: number }) {
   const dates = [...detail.schedule.map(s => s.expectedAt), ...detail.workOrders.map(w => w.generatedAt), asOf].sort();
   const start = Date.parse(dates[0]);
   const end = Math.max(start + 1, Date.parse(dates[dates.length - 1]));

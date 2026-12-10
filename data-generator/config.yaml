@@ -1,0 +1,29 @@
+# All quantities, rates and timing settings are independent synthetic examples.
+database:
+  path: ../demo.db
+  reset_existing: true
+simulation:
+  seed: 42
+  duration_seconds: 120
+  batch_interval_ms: 100
+targets:
+  initial_count: 100
+  arrivals_per_second: 10
+  min_quantity: 10000
+  max_quantity: 100000
+schedule:
+  points_per_target: 10
+  interval_ms: 1000
+workorders:
+  target_rate_per_second: 150
+  children_per_schedule: 2
+  early_max_ms: 100
+  late_probability: 0.1
+  late_max_ms: 3000
+  missing_probability: 0.02
+  visibility_delay_ms: 100
+market_data:
+  enabled: false
+  interval_ms: 1000
+logging:
+  report_interval_seconds: 1

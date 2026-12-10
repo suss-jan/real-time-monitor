@@ -3,7 +3,7 @@ import sqlite3
 import tempfile
 import unittest
 
-from generator import apply_until, create_database, make_events, stamp, DURATION_SECONDS
+from scenario import apply_until, create_database, make_events, stamp, DURATION_SECONDS
 
 
 class GeneratorTests(unittest.TestCase):

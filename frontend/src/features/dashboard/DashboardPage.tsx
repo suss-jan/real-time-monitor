@@ -27,19 +27,19 @@ export function DashboardPage({ onOpen }: { onOpen: (id: string) => void }) {
     ['Open alerts', num(dashboard.openAlerts)], ['On-track rate', pct(dashboard.onTrackPct)],
   ];
   return <>
-    <div className="between page-title"><h2>Order coverage overview</h2><small>Current simulated session · all markets</small></div>
-    <p className="muted coverage">{coverage === 'base' ? 'Three-table mode · generated quantity is a release proxy · unavailable fields shown as —' : 'Enriched fictional feeds · mock reference and market prices'}</p>
+    <div className="between page-title"><h2>Order coverage overview</h2><small>Current source session · all markets</small></div>
+    <p className="muted coverage">{coverage === 'base' ? 'Base source coverage · gross generated quantity is not a fill · unavailable fields shown as —' : 'Enriched source coverage · reference and market prices supplied by backend'}</p>
     <div className="kpis">{cards.map(([label, value], i) => <section key={label} className={'metric metric-' + i}>
       <strong>{value}</strong><small>{label}</small>
     </section>)}</div>
     <div className="two">
       <section className="panel"><div className="between"><h3>Needs attention</h3><button onClick={() => navigate('/alerts')}>All alerts</button></div>
         {open.length === 0 ? <p className="empty">No open alerts</p> : open.slice(0, 5).map(a => <button key={a.alertId} className={'attention ' + (a.ruleId === 'price' ? 'warning' : '')} onClick={() => onOpen(a.targetId)}>
-          <strong>{a.targetId} · {a.ruleId === 'release' ? 'Behind planned release' : 'Reference price movement'}</strong>
+          <strong>{a.targetId} · {a.ruleId === 'schedule-shortfall' ? 'Behind expected schedule' : 'Reference price movement'}</strong>
           <small>{num(a.observedValue)} {a.unit} · threshold {num(a.threshold)} {a.unit}</small>
         </button>)}
       </section>
-      <section className="panel"><div className="between"><h3>Release overview</h3><button onClick={() => navigate('/orders')}>View orders</button></div>
+      <section className="panel"><div className="between"><h3>Schedule adherence</h3><button onClick={() => navigate('/orders')}>View orders</button></div>
         <div className="overview"><strong>{pct(dashboard.onTrackPct)}</strong><small>On track among evaluated orders</small>
           <div className="progress"><i style={{ width: (dashboard.onTrackPct ?? 0) + '%' }} /></div>
           <p>{dashboard.evaluated} evaluated · {dashboard.late} late</p>

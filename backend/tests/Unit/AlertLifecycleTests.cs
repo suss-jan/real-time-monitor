@@ -8,7 +8,7 @@ public sealed class AlertLifecycleTests
     private const string Target = "DEMO-T";
     private static readonly DateTimeOffset Start = new(2030, 1, 2, 9, 30, 0, TimeSpan.Zero);
     private static AlertObservation Observe(RuleOutcome outcome, double? value = null,
-        AlertRule rule = AlertRule.Release) => new(rule, outcome, value, 10);
+        AlertRule rule = AlertRule.ScheduleShortfall) => new(rule, outcome, value, 10);
 
     [Fact]
     public void HealthyUnavailableAndInapplicableDoNotCreateAlerts()

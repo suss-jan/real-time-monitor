@@ -58,17 +58,17 @@ public sealed class MonitoringRuleTests
     [Fact]
     public void MissingAndFutureSchedulesDifferFromAnActualShortfall()
     {
-        Assert.Equal(RuleOutcome.Unavailable, ReleaseRule.Evaluate(Target(), Now, new()).Alert.Outcome);
-        Assert.Equal(RuleOutcome.NotApplicable, ReleaseRule.Evaluate(
+        Assert.Equal(RuleOutcome.Unavailable, ScheduleShortfallRule.Evaluate(Target(), Now, new()).Alert.Outcome);
+        Assert.Equal(RuleOutcome.NotApplicable, ScheduleShortfallRule.Evaluate(
             Target(schedules: [Schedule with { ExpectedAt = Now.AddSeconds(1) }]), Now, new()).Alert.Outcome);
-        Assert.Equal(RuleOutcome.Breached, ReleaseRule.Evaluate(Target(schedules: [Schedule]), Now, new()).Alert.Outcome);
+        Assert.Equal(RuleOutcome.Breached, ScheduleShortfallRule.Evaluate(Target(schedules: [Schedule]), Now, new()).Alert.Outcome);
     }
 
     [Fact]
     public void OverGenerationIsObservedRatherThanSilentlyClamped()
     {
         var order = new WorkOrder("DEMO-W", Parent.TargetId, Schedule.ScheduleId, 1200, 100m, "New", Now);
-        var result = ReleaseRule.Evaluate(Target(schedules: [Schedule], children: [order]), Now, new());
+        var result = ScheduleShortfallRule.Evaluate(Target(schedules: [Schedule], children: [order]), Now, new());
         Assert.Equal(1200, result.Generated);
         Assert.Equal(-70d, result.ShortfallPp);
         Assert.Equal(RuleOutcome.Healthy, result.Alert.Outcome);
@@ -82,6 +82,6 @@ public sealed class MonitoringRuleTests
     [InlineData(RuleOutcome.NotApplicable, RuleOutcome.NotApplicable, 0, MonitoringStatus.NotEvaluated)]
     [InlineData(RuleOutcome.Healthy, RuleOutcome.NotApplicable, 1, MonitoringStatus.NotEvaluated)]
     public void MonitoringStatusDoesNotConfuseUnavailableWithRecovery(
-        RuleOutcome release, RuleOutcome price, int open, MonitoringStatus expected) =>
-        Assert.Equal(expected, MonitoringAssessment.Determine(release, price, open));
+        RuleOutcome schedule, RuleOutcome price, int open, MonitoringStatus expected) =>
+        Assert.Equal(expected, MonitoringAssessment.Determine(schedule, price, open));
 }

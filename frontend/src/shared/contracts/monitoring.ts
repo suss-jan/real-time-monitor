@@ -1,4 +1,4 @@
-/** Public demo transport contract. Null means unavailable, not zero. */
+/** Monitoring transport contract. Null means unavailable, not zero. */
 export type Coverage = 'base' | 'enriched';
 export type Side = 'Buy' | 'Sell';
 export type MonitoringStatus = 'Late' | 'At risk' | 'On track' | 'Not evaluated';
@@ -54,7 +54,7 @@ export interface TargetDetail {
   workOrders: WorkOrder[];
   schedule: SchedulePoint[];
 }
-export type RuleId = 'release' | 'price';
+export type RuleId = 'schedule-shortfall' | 'price';
 export type AlertClearReason = 'Recovered' | 'NoLongerApplicable';
 export interface Alert {
   alertId: string;
@@ -108,11 +108,6 @@ export interface DeltaBatch {
   details: TargetDetail[];
   alerts: Alert[];
   dashboard: DashboardSummary;
-}
-export interface DemoSettings {
-  releaseThresholdPp: number;
-  priceThresholdPct: number;
-  priceMode: 'absolute' | 'adverse';
 }
 export interface MonitoringTransport {
   getSnapshot(): Promise<Snapshot>;
