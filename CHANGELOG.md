@@ -31,3 +31,6 @@ identifies the committed source tree; the manifest itself is excluded from its i
 
 - Measure backend CPU from the warm-up boundary and divide by the actual monotonic sample interval; the prior numerator omitted the first 100 ms. Applies equally to all stacks.
 - Retain an incomplete trial in consolidated JSON and HTML when execution aborts, with its exception type and fixture identity. Raw logs remain local pending sanitisation.
+
+- Completed the independent 72-trial local evaluation: 67 passed, five retained failures. Published synthetic raw samples, matched-group analysis, memory findings and clock limitations.
+- Added visible clock-drift diagnostics and poll counts to the report, a single local validation script, and PR smoke coverage for the experiment branch.
