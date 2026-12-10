@@ -1,0 +1,52 @@
+name: Synthetic benchmark
+on:
+  push:
+    branches: ['integrated-testing']
+    paths: ['run.py', 'benchmarks/**', 'backend/**', 'data-generator/**', 'frontend/**', '.github/workflows/benchmark.yml']
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Synthetic workload profile
+        type: choice
+        options: [smoke, standard, stress]
+        default: smoke
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python run.py setup
+      - run: python -m unittest discover -s benchmarks -v
+      - name: Verify root launcher
+        run: python benchmarks/check_launcher.py
+      - name: Run live workload
+        env:
+          PROFILE: ${{ inputs.profile || 'smoke' }}
+        run: python run.py benchmark "$PROFILE"
+      - name: Build microbenchmarks
+        run: dotnet build backend/benchmarks -c Release
+      - name: Microbenchmark execution smoke
+        run: dotnet run --project backend/benchmarks -c Release --no-build -- --job Dry --filter '*CachedQuantity*'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-results
+          path: |
+            benchmark-results/**/report.json
+            benchmark-results/**/metrics.json
+            benchmark-results/**/config.yaml
+            benchmark-results/**/*.log
+            BenchmarkDotNet.Artifacts/results/**
+            .run-logs/*.log

@@ -1,0 +1,24 @@
+# Benchmark setup — independent synthetic application
+
+Run from repository root. Requires Python 3.11+, .NET 10 SDK and Node 22.12+.
+
+```sh
+python run.py setup
+python run.py benchmark smoke
+python run.py benchmark standard
+python run.py benchmark stress
+python run.py microbenchmark
+```
+
+Stop any running stack first. The load harness uses a fresh isolated DB in benchmark-results, starts the real continuous generator, Release backend and real SignalR clients, waits for warmup, measures a fixed window and captures a drain interval. It does not overwrite demo.db or change the application's YAML. Edit benchmarks/profiles.yaml for independent workloads. Results include configuration, commit and runtime versions, raw measurements, client observations and logs. Do not compare shared CI runner times to a workstation or claim production capacity.
+
+## Measurement
+- Requested rate vs actual committed WorkOrders per second, windowed by source available_at (pre-commit batch timestamp, not exact commit timestamp).
+- Each client subscribes before requesting snapshot, ignores duplicate revisions, tracks revision gaps and records the first observed WorkOrder ID. Full detail replacements are deduplicated by ID. Join received IDs against source records in the measured window. P50/P95/P99/max of approximate source-visibility-to-SignalR-receipt time. One host clock; not browser rendering latency.
+- Payload bytes are JSON reserialization estimates, not wire bytes. Alert updates are counts, not end-to-end alert history audit. A reconnect/gap or missing measured child fails the correctness check; no latency threshold yet.
+- Opt-in API MeterListener records source query, apply, enqueue and publication durations, read/changed row counters, failed publications, queue depth, working set, cumulative GC allocations/collections. Capture adds overhead; memory and queue sampled each second. Percentiles on cumulative counters describe levels rather than allocation rate. Results are bounded by the collector sample limit.
+- BenchmarkDotNet compares current-clock cached quantity reads against equivalent full sums and measures schedule evaluation, heartbeats and actual same-ID corrections. The Dry CI run is execution verification only; use full runs locally. Full historical backend A/B comparison still requires a compatible benchmark adapter for the older contract; do not claim before/after end-to-end speedup from these tests.
+- Existing Playwright integration validates UI function; browser render latency, slow-consumer injection, dedicated alert history and long-duration load profiles are future benchmark extensions. No live trading data or real endpoints.
+
+## Interpretation
+Check correctness and achieved rate first; an undersupplied writer does not establish backend capacity. Then inspect query vs apply vs publish timing and queue buildup. Source overlap is deliberately unchanged; increasing target counts may amplify query work. Tune only measured bottlenecks. CI smoke results are for reproducibility, not performance gates.

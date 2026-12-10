@@ -4,21 +4,26 @@ Independent educational real-time monitoring application with entirely fictional
 
 ## Run the complete application
 
-From the repository root, in three terminals:
+From the repository root:
 
 ```sh
-# Terminal 1: install once; edit data-generator/config.yaml for each workload.
-python -m pip install -r data-generator/requirements.txt
-python data-generator/generator.py
-# Terminal 2: default source is repository-root demo.db.
-dotnet run --project backend/src/Api -- --urls http://127.0.0.1:5080
-# Terminal 3: HTTP + SignalR frontend.
-cd frontend
-npm install
-npm run dev
+python run.py setup   # first time: install dependencies and build
+python run.py         # start all three components
 ```
 
-Requires Python 3.11+, .NET 10 SDK and Node 22.12+. Open the Vite URL in the terminal. Stop the backend and generator before each simulator reset. The default YAML safely replaces recognized disposable synthetic databases at the same path; unknown files and active WAL sidecars are refused. No backend path edits needed. Never use real source files. See [simulator instructions](data-generator/README.md) for all parameters and deterministic regression scenarios.
+Open http://127.0.0.1:5173. Ctrl+C stops the stack in reverse order. The launcher waits for the simulator and backend readiness, uses the default database path, and writes component logs to .run-logs/. Edit data-generator/config.yaml for workload; set duration_seconds: 0 for continuous runs. For finite runs the launcher stops the stack when the generator finishes. Stop other processes using ports 5080/5173 before launching. Requires Python 3.11+, .NET 10 SDK and Node 22.12+. See [simulator instructions](data-generator/README.md) for reset safeguards. A forced shutdown may leave a simulator lock; inspect it before removal.
+
+## Benchmarks
+
+```sh
+python run.py test
+python run.py benchmark smoke
+python run.py benchmark standard
+python run.py benchmark stress
+python run.py microbenchmark
+```
+
+See [benchmark setup and interpretation](docs/performance/README.md). The benchmark uses isolated database files and writes local reports under benchmark-results/. No production latency claims.
 
 ## Branch workflow
 
