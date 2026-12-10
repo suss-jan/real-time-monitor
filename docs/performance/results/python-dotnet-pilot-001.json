@@ -1,0 +1,427 @@
+{
+  "method": "identical deterministic base-mode replay; .NET SignalR vs Python WebSocket",
+  "warmup_seconds": 2,
+  "measured_seconds": 8,
+  "drain_seconds": 2,
+  "host": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "cpu_count": 4,
+  "python": "3.12.16 (main, Oct 26 2026, 02:50:49) [GCC 13.3.0]",
+  "dotnet": "11.0.100",
+  "commit": "aac96af215da0d07a1cdb6de6106c3c627038598",
+  "results": [
+    {
+      "backend": "dotnet",
+      "profile": "smoke",
+      "committed": 320,
+      "achieved_per_second": 40,
+      "target_count": 66,
+      "client_count": 2,
+      "client_metrics": [
+        {
+          "received": 320,
+          "missing": 0,
+          "gaps": 0,
+          "duplicates": 0,
+          "client_error": null,
+          "latency_ms": {
+            "samples": 320,
+            "p50": 35.626,
+            "p95": 59.204,
+            "p99": 61.79,
+            "max": 61.79
+          },
+          "alert_updates_whole_trial": 919
+        },
+        {
+          "received": 320,
+          "missing": 0,
+          "gaps": 0,
+          "duplicates": 0,
+          "client_error": null,
+          "latency_ms": {
+            "samples": 320,
+            "p50": 35.808,
+            "p95": 58.73,
+            "p99": 61.415,
+            "max": 61.415
+          },
+          "alert_updates_whole_trial": 919
+        }
+      ],
+      "final_snapshot_errors": [],
+      "final_snapshot_error_count": 0,
+      "correct": true,
+      "cpu_percent_one_core": 17.38,
+      "peak_sampled_rss_mib": 121.66,
+      "writer_lag_ms": {
+        "samples": 80,
+        "p50": 1.099,
+        "p95": 1.635,
+        "p99": 2.048,
+        "max": 2.048
+      },
+      "query_ms": {
+        "samples": 79,
+        "p50": 0.355,
+        "p95": 0.509,
+        "p99": 0.661,
+        "max": 0.661
+      },
+      "apply_ms": {
+        "samples": 79,
+        "p50": 0.171,
+        "p95": 0.328,
+        "p99": 0.423,
+        "max": 0.423
+      },
+      "rows_retrieved": 569,
+      "failure_count": 0,
+      "failed_publication_count": 0,
+      "max_sampled_queue": 0
+    },
+    {
+      "backend": "python",
+      "profile": "smoke",
+      "committed": 320,
+      "achieved_per_second": 40,
+      "target_count": 66,
+      "client_count": 2,
+      "client_metrics": [
+        {
+          "received": 320,
+          "missing": 0,
+          "gaps": 0,
+          "duplicates": 0,
+          "client_error": null,
+          "latency_ms": {
+            "samples": 320,
+            "p50": 39.071,
+            "p95": 95.991,
+            "p99": 102.718,
+            "max": 102.718
+          },
+          "alert_updates_whole_trial": 919
+        },
+        {
+          "received": 320,
+          "missing": 0,
+          "gaps": 0,
+          "duplicates": 0,
+          "client_error": null,
+          "latency_ms": {
+            "samples": 320,
+            "p50": 38.725,
+            "p95": 95.69,
+            "p99": 102.205,
+            "max": 102.205
+          },
+          "alert_updates_whole_trial": 919
+        }
+      ],
+      "final_snapshot_errors": [],
+      "final_snapshot_error_count": 0,
+      "correct": true,
+      "cpu_percent_one_core": 1.5,
+      "peak_sampled_rss_mib": 46.95,
+      "writer_lag_ms": {
+        "samples": 80,
+        "p50": 1.002,
+        "p95": 1.604,
+        "p99": 2.547,
+        "max": 2.547
+      },
+      "query_ms": {
+        "samples": 78,
+        "p50": 0.136,
+        "p95": 0.18,
+        "p99": 0.195,
+        "max": 0.195
+      },
+      "apply_ms": {
+        "samples": 78,
+        "p50": 0.327,
+        "p95": 0.453,
+        "p99": 0.521,
+        "max": 0.521
+      },
+      "rows_retrieved": 569,
+      "max_sampled_queue": 1
+    },
+    {
+      "backend": "python",
+      "profile": "standard",
+      "committed": 1600,
+      "achieved_per_second": 200,
+      "target_count": 380,
+      "client_count": 2,
+      "client_metrics": [
+        {
+          "received": 1600,
+          "missing": 0,
+          "gaps": 0,
+          "duplicates": 0,
+          "client_error": null,
+          "latency_ms": {
+            "samples": 1600,
+            "p50": 49.927,
+            "p95": 100.302,
+            "p99": 106.33,
+            "max": 106.33
+          },
+          "alert_updates_whole_trial": 4914
+        },
+        {
+          "received": 1600,
+          "missing": 0,
+          "gaps": 0,
+          "duplicates": 0,
+          "client_error": null,
+          "latency_ms": {
+            "samples": 1600,
+            "p50": 48.566,
+            "p95": 99.099,
+            "p99": 104.399,
+            "max": 104.399
+          },
+          "alert_updates_whole_trial": 4914
+        }
+      ],
+      "final_snapshot_errors": [],
+      "final_snapshot_error_count": 0,
+      "correct": true,
+      "cpu_percent_one_core": 2.62,
+      "peak_sampled_rss_mib": 51.19,
+      "writer_lag_ms": {
+        "samples": 80,
+        "p50": 1.138,
+        "p95": 2.109,
+        "p99": 7.387,
+        "max": 7.387
+      },
+      "query_ms": {
+        "samples": 77,
+        "p50": 0.222,
+        "p95": 0.26,
+        "p99": 0.285,
+        "max": 0.285
+      },
+      "apply_ms": {
+        "samples": 77,
+        "p50": 1.176,
+        "p95": 1.467,
+        "p99": 1.598,
+        "max": 1.598
+      },
+      "rows_retrieved": 2878,
+      "max_sampled_queue": 1
+    },
+    {
+      "backend": "dotnet",
+      "profile": "standard",
+      "committed": 1600,
+      "achieved_per_second": 200,
+      "target_count": 380,
+      "client_count": 2,
+      "client_metrics": [
+        {
+          "received": 1600,
+          "missing": 0,
+          "gaps": 0,
+          "duplicates": 1,
+          "client_error": null,
+          "latency_ms": {
+            "samples": 1600,
+            "p50": 67.609,
+            "p95": 99.6,
+            "p99": 103.114,
+            "max": 103.114
+          },
+          "alert_updates_whole_trial": 4914
+        },
+        {
+          "received": 1600,
+          "missing": 0,
+          "gaps": 0,
+          "duplicates": 0,
+          "client_error": null,
+          "latency_ms": {
+            "samples": 1600,
+            "p50": 67.29,
+            "p95": 99.079,
+            "p99": 105.246,
+            "max": 105.246
+          },
+          "alert_updates_whole_trial": 4914
+        }
+      ],
+      "final_snapshot_errors": [],
+      "final_snapshot_error_count": 0,
+      "correct": true,
+      "cpu_percent_one_core": 16.13,
+      "peak_sampled_rss_mib": 136.92,
+      "writer_lag_ms": {
+        "samples": 80,
+        "p50": 1.189,
+        "p95": 2.733,
+        "p99": 6.152,
+        "max": 6.152
+      },
+      "query_ms": {
+        "samples": 78,
+        "p50": 0.422,
+        "p95": 0.538,
+        "p99": 0.703,
+        "max": 0.703
+      },
+      "apply_ms": {
+        "samples": 78,
+        "p50": 0.434,
+        "p95": 0.575,
+        "p99": 0.721,
+        "max": 0.721
+      },
+      "rows_retrieved": 2878,
+      "failure_count": 0,
+      "failed_publication_count": 0,
+      "max_sampled_queue": 0
+    },
+    {
+      "backend": "dotnet",
+      "profile": "stress",
+      "committed": 4798,
+      "achieved_per_second": 599.75,
+      "target_count": 880,
+      "client_count": 2,
+      "client_metrics": [
+        {
+          "received": 4798,
+          "missing": 0,
+          "gaps": 0,
+          "duplicates": 0,
+          "client_error": null,
+          "latency_ms": {
+            "samples": 4798,
+            "p50": 49.882,
+            "p95": 106.072,
+            "p99": 112.012,
+            "max": 112.012
+          },
+          "alert_updates_whole_trial": 12120
+        },
+        {
+          "received": 4798,
+          "missing": 0,
+          "gaps": 0,
+          "duplicates": 0,
+          "client_error": null,
+          "latency_ms": {
+            "samples": 4798,
+            "p50": 48.662,
+            "p95": 104.829,
+            "p99": 112.937,
+            "max": 112.937
+          },
+          "alert_updates_whole_trial": 12120
+        }
+      ],
+      "final_snapshot_errors": [],
+      "final_snapshot_error_count": 0,
+      "correct": true,
+      "cpu_percent_one_core": 20.62,
+      "peak_sampled_rss_mib": 137.33,
+      "writer_lag_ms": {
+        "samples": 80,
+        "p50": 1.566,
+        "p95": 7.514,
+        "p99": 16.452,
+        "max": 16.452
+      },
+      "query_ms": {
+        "samples": 77,
+        "p50": 0.539,
+        "p95": 0.858,
+        "p99": 0.975,
+        "max": 0.975
+      },
+      "apply_ms": {
+        "samples": 77,
+        "p50": 0.778,
+        "p95": 1.274,
+        "p99": 11.13,
+        "max": 11.13
+      },
+      "rows_retrieved": 8214,
+      "failure_count": 0,
+      "failed_publication_count": 0,
+      "max_sampled_queue": 0
+    },
+    {
+      "backend": "python",
+      "profile": "stress",
+      "committed": 4798,
+      "achieved_per_second": 599.75,
+      "target_count": 880,
+      "client_count": 2,
+      "client_metrics": [
+        {
+          "received": 4798,
+          "missing": 0,
+          "gaps": 0,
+          "duplicates": 0,
+          "client_error": null,
+          "latency_ms": {
+            "samples": 4798,
+            "p50": 58.448,
+            "p95": 108.705,
+            "p99": 119.116,
+            "max": 119.116
+          },
+          "alert_updates_whole_trial": 12081
+        },
+        {
+          "received": 4798,
+          "missing": 0,
+          "gaps": 0,
+          "duplicates": 0,
+          "client_error": null,
+          "latency_ms": {
+            "samples": 4798,
+            "p50": 55.673,
+            "p95": 105.37,
+            "p99": 112.897,
+            "max": 112.897
+          },
+          "alert_updates_whole_trial": 12081
+        }
+      ],
+      "final_snapshot_errors": [],
+      "final_snapshot_error_count": 0,
+      "correct": true,
+      "cpu_percent_one_core": 5.12,
+      "peak_sampled_rss_mib": 59.86,
+      "writer_lag_ms": {
+        "samples": 80,
+        "p50": 1.523,
+        "p95": 4.144,
+        "p99": 7.685,
+        "max": 7.685
+      },
+      "query_ms": {
+        "samples": 76,
+        "p50": 0.358,
+        "p95": 0.419,
+        "p99": 0.578,
+        "max": 0.578
+      },
+      "apply_ms": {
+        "samples": 76,
+        "p50": 2.754,
+        "p95": 3.507,
+        "p99": 4.529,
+        "max": 4.529
+      },
+      "rows_retrieved": 8214,
+      "max_sampled_queue": 1
+    }
+  ]
+}

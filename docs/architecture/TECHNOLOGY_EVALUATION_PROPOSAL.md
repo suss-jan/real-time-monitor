@@ -98,3 +98,7 @@ Illustrative relative sequence only; dates in the diagram are a neutral calendar
 Confirm source access and semantics, approved runtime/client library, infrastructure and deployment process, reviewers and users, numerical latency criteria, actual input units and burst distribution. Approve evaluation method, first alert scope, dependencies and review gates. Maintain one selected implementation after the experiment. Do not claim readiness from synthetic results alone.
 
 References: [.NET support](https://learn.microsoft.com/en-us/dotnet/core/releases-and-support), [ASP.NET Core performance](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices), [Python threading](https://docs.python.org/3/library/threading.html), [optional free-threaded Python](https://docs.python.org/3/howto/free-threading-python.html).
+
+## Initial pilot evidence
+
+[Paired Python/.NET pilot results](../performance/PYTHON_DOTNET_COMPARISON.md) — six short paired trials completed; both candidates passed measured child delivery and final state checks. Decision-grade evaluation remains pending.
