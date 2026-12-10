@@ -2,7 +2,7 @@ name: Matched three-stack benchmark smoke
 on:
   push:
     branches: ['experiment/matched-stack-benchmark']
-    paths: ['experiments/matched-stack/**','frontend/benchmarks/matched/**','frontend/package.json','.github/workflows/matched-stack.yml']
+    paths: ['experiments/matched-stack/**','frontend/benchmarks/matched/**','frontend/package*.json','.github/workflows/matched-stack.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,34 +21,38 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: pip install -r experiments/matched-stack/requirements.txt
-      - run: python -m playwright install --with-deps chromium
-      - run: python experiments/matched-stack/bootstrap.py --root benchmark-results/bootstrap-extraction
-      - run: python -m compileall -q benchmark-results/bootstrap-extraction/experiments/matched-stack
-      - name: Verify standalone AG Grid sources and dependency versions
+      - name: Prepare Chromium system libraries
         run: |
-          diff frontend/benchmarks/matched/main.jsx benchmark-results/bootstrap-extraction/frontend/benchmarks/matched/main.jsx
-          diff frontend/benchmarks/matched/index.html benchmark-results/bootstrap-extraction/frontend/benchmarks/matched/index.html
-          python -c 'import json; a=json.load(open("frontend/package.json"))["dependencies"]; b=json.load(open("benchmark-results/bootstrap-extraction/frontend/package.json"))["dependencies"]; assert all(a[k]==b[k] for k in ("ag-grid-react","ag-grid-community","react","react-dom","@microsoft/signalr"))'
-      - run: python experiments/matched-stack/test_fixture.py
-      - run: python experiments/matched-stack/test_report.py
-      - run: bash experiments/matched-stack/build.sh
-      - run: python experiments/matched-stack/parity.py --output benchmark-results/matched-parity
-      - run: python experiments/matched-stack/run.py --profiles peak --sessions 30 --repetitions 1 --warmup 3 --seconds 6 --browsers 1 --monitor --raw-samples --parity-report benchmark-results/matched-parity/parity-report.json --output benchmark-results/matched-ci
-      - run: python experiments/matched-stack/check_report.py benchmark-results/matched-ci/report.html
+          python -m pip install playwright==1.50.0
+          python -m playwright install-deps chromium
+      - name: Run single-file extracted bundle (focused tests, parity, one smoke)
+        run: python experiments/matched-stack/bootstrap.py --root benchmark-results/bootstrap-smoke --run smoke --install
+      - name: Verify every embedded source matches repository
+        if: always()
+        run: |
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path("benchmark-results/bootstrap-smoke")
+          manifest=json.loads((root/"bundle-manifest.json").read_text())
+          for name,digest in manifest["files_sha256"].items():
+              assert hashlib.sha256(Path(name).read_bytes()).hexdigest()==digest, name
+              assert hashlib.sha256((root/name).read_bytes()).hexdigest()==digest, name
+          print("Verified",len(manifest["files_sha256"]),"embedded files")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: matched-smoke
+          name: extracted-bundle-smoke
           path: |
-            benchmark-results/matched-ci/**/report.json
-            benchmark-results/matched-ci/**/backend.json
-            benchmark-results/matched-ci/**/backend.log
-            benchmark-results/matched-ci/summary.json
-            benchmark-results/matched-ci/live.json
-            benchmark-results/matched-ci/report.html
-            benchmark-results/matched-ci/report-preview.png
-            benchmark-results/matched-ci/parity-report.json
-            benchmark-results/matched-ci/**/client-samples.json.gz
-            benchmark-results/matched-ci/**/live-samples.json
-            benchmark-results/matched-parity/parity-report.json
+            benchmark-results/bootstrap-smoke/bundle-manifest.json
+            benchmark-results/bootstrap-smoke/benchmark-results/**/report.json
+            benchmark-results/bootstrap-smoke/benchmark-results/**/backend.json
+            benchmark-results/bootstrap-smoke/benchmark-results/**/backend.log
+            benchmark-results/bootstrap-smoke/benchmark-results/**/incomplete.json
+            benchmark-results/bootstrap-smoke/benchmark-results/**/summary.json
+            benchmark-results/bootstrap-smoke/benchmark-results/**/live.json
+            benchmark-results/bootstrap-smoke/benchmark-results/**/report.html
+            benchmark-results/bootstrap-smoke/benchmark-results/**/report-preview.png
+            benchmark-results/bootstrap-smoke/benchmark-results/**/parity-report.json
+            benchmark-results/bootstrap-smoke/benchmark-results/**/client-samples.json.gz
