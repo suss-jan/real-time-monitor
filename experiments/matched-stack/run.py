@@ -1,7 +1,8 @@
 """Reproducible three-stack sequential benchmark. Run from any directory (macOS/Linux).
 The browser UI must be built first. Results/fixtures are local, never uploaded by this script.
 """
-import argparse, asyncio, functools, hashlib, http.server, json, math, os, random, signal, sqlite3, subprocess, sys, threading, time
+import argparse, asyncio, functools, gzip, hashlib, http.server, json, math, os, random, signal, sqlite3, statistics, subprocess, sys, threading, time
+from report import atomic_json, write_report
 from contextlib import closing, suppress
 from pathlib import Path
 from urllib.request import urlopen
@@ -166,8 +167,8 @@ def compare_rows(actual,expected):
         if r["shortfall"] is not None and not math.isclose(r["shortfall"],e["shortfall"],abs_tol=1e-9):return False
     return True
 
-def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_start,window_end):
-    ids=set();source=[];delivery=[];render=[];end=[];frames=[];alert_latency=[];alert_render=[];alert_observations={};errors=0
+def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_start,window_end,raw_out=None):
+    ids=set();source=[];scheduled_receipt=[];delivery=[];render=[];end=[];frames=[];alert_latency=[];alert_render=[];alert_observations={};errors=0
     current=states[c["initialTick"]].copy()
     previous_tick=c["initialTick"]
     current_rows=rows_at[previous_tick].copy();row_errors=0;measured_bytes=0;rendered_ids=set();received_child_ids=set()
@@ -201,6 +202,7 @@ def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_sta
             if key in commits and key not in ids:
                 ids.add(key)
                 source.append(e["readAt"]-commits[key][1])
+                scheduled_receipt.append(e["at"]-commits[key][2])
     for r in c.get("renders",[]):
         e=events.get(r["revision"])
         if not e:continue
@@ -217,10 +219,16 @@ def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_sta
         e=events.get(fr["revision"])
         if e and window_start<=e["readyAt"]<window_end:frames.append(fr["at"]-e["at"])
     received=sum(window_start<=e["readyAt"]<window_end for e in c["events"])
+    if raw_out is not None:
+        raw_out.append(dict(browser=is_browser,source_commit_to_mapped_ms=source,
+            planned_write_to_receipt_ms=scheduled_receipt,delta_ready_to_received_ms=delivery,
+            received_to_visible_dom_ms=render,source_commit_to_visible_dom_ms=end,
+            received_to_next_frame_opportunity_ms=frames,observed_alert_transition_to_receipt_ms=alert_latency,
+            observed_alert_transition_to_visible_row_ms=alert_render))
     return dict(browser=is_browser,missing=len(commits)-len(ids),gaps=c["gaps"],duplicates=c["duplicates"],
                 error=c["error"],alert_transition_mismatch_batches=errors,intermediate_row_mismatch_batches=row_errors,
                 received_payload_bytes_measured=measured_bytes,
-                source_commit_to_mapped_ms=dist(source),delta_ready_to_received_ms=dist(delivery),
+                source_commit_to_mapped_ms=dist(source),planned_write_to_receipt_ms=dist(scheduled_receipt),delta_ready_to_received_ms=dist(delivery),
                 received_to_visible_dom_ms=dist(render),source_commit_to_visible_dom_ms=dist(end),
                 received_to_next_frame_opportunity_ms=dist(frames),
                 observed_alert_transition_to_receipt_ms=dist(alert_latency),
@@ -229,7 +237,7 @@ def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_sta
                 measured_children_correlated_to_render=len(rendered_ids),
                 measured_children_render_correlation_pct=100*len(rendered_ids)/len(commits) if is_browser and commits else None)
 
-async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,states,final,rows_at):
+async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,states,final,rows_at,live=None,export_raw=False):
     folder.mkdir(parents=True,exist_ok=False)
     dbfile=folder/"source.db";met=folder/"backend.json"
     env=dict(os.environ,SOURCE_DB=str(dbfile),METRICS_PATH=str(met),POLL_MS=str(poll),
@@ -240,7 +248,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
     else:
         cmd=["dotnet",str(HERE/"dotnet/bin/Release/net10.0/Matched.dll"),"--urls",f"http://127.0.0.1:{PORT}"]
         cwd=HERE/"dotnet"
-    light=[];pages=[];browser=None;proc=None;client_results=[];commits={};clock_commits={};rss=[];lags=[];browser_clocks=[]
+    light=[];pages=[];browser=None;proc=None;client_results=[];commits={};clock_commits={};rss=[];lags=[];browser_clocks=[];raw_client_samples=[];last_live=-1000;live_samples=[]
     lo=fixture["warm"]*1000;hi=(fixture["warm"]+fixture["measure"])*1000
     with closing(sqlite3.connect(dbfile)) as db,(folder/"backend.log").open("w") as log:
         db.execute("PRAGMA journal_mode=WAL");db.execute("PRAGMA synchronous=NORMAL")
@@ -273,10 +281,19 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                 before=now();write_batch(db,b);after=now();clock_commits[tick]=after
                 if lo<tick<=hi:
                     lags.append(max(0,(time.perf_counter()-deadline)*1000))
-                    commits.update((row[0],(before,after)) for row in b["child"])
+                    commits.update((row[0],(before,after,start_epoch+tick)) for row in b["child"])
                     if tick%200==0:rss.append(monitor.memory_info().rss/2**20)
+                if live is not None and tick-last_live>=1000:
+                    last_live=tick
+                    live_samples.append(dict(elapsed_s=tick/1000,committed=len(commits),
+                        rss_mib=round(monitor.memory_info().rss/2**20,2)))
+                    live.update(phase="warm-up" if tick<=lo else "measurement" if tick<=hi else "recovery",
+                                samples=live_samples)
+                    atomic_json(folder.parents[1]/"live.json",live)
                 if tick==hi:
                     c=monitor.cpu_times();cpu1=c.user+c.system
+            if live is not None:
+                live["phase"]="drain and validation";atomic_json(folder.parents[1]/"live.json",live)
             last=fixture["batches"][-1]["tick"]
             for _ in range(50):
                 snap=await asyncio.to_thread(snapshot_http)
@@ -285,11 +302,11 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
             else:raise RuntimeError("final clock not applied")
             await asyncio.sleep(1)
             correct_final=compare_rows(snap["rows"],final)
-            for c in light:client_results.append(summarize(c.result(),commits,clock_commits,states,rows_at,lo,hi,False,window_start,window_end))
+            for c in light:client_results.append(summarize(c.result(),commits,clock_commits,states,rows_at,lo,hi,False,window_start,window_end,raw_client_samples if export_raw else None))
             for index,page in enumerate(pages):
                 browser_clocks[index]["after"]=await browser_clock_probe(page)
                 c=await page.evaluate("window.probe")
-                client_results.append(summarize(c,commits,clock_commits,states,rows_at,lo,hi,True,window_start,window_end))
+                client_results.append(summarize(c,commits,clock_commits,states,rows_at,lo,hi,True,window_start,window_end,raw_client_samples if export_raw else None))
         finally:
             for c in light:
                 with suppress(Exception):await c.stop()
@@ -297,6 +314,9 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
             proc.send_signal(signal.SIGTERM)
             try:proc.wait(timeout=15)
             except subprocess.TimeoutExpired:proc.kill();proc.wait()
+    if export_raw:
+        with gzip.open(folder/"client-samples.json.gz","wt",encoding="utf-8") as stream:
+            json.dump(raw_client_samples,stream,separators=(",",":"))
     raw=json.loads(met.read_text())
     samples=[x for x in raw["samples"] if window_start<=x["startedAt"]<window_end]
     incremental=[x for x in samples if not x["full"]]
@@ -322,7 +342,8 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                 peak_sampled_rss_mib=round(max(rss),2),startup_preclient_rss_mib=round(idle_rss,2),warmup_end_rss_mib=round(warmed_rss,2),
                 cpu_percent_one_core=round(100*(cpu1-cpu0)/fixture["measure"],2),
                 max_sampled_queue=max((s["depth"] for s in samples),default=None),
-                writer_lag_ms=dist(lags),backend_failures=raw["failures"],client_results=client_results)
+                writer_lag_ms=dist(lags),backend_failures=raw["failures"],client_results=client_results,
+                raw_client_samples_exported=export_raw)
     (folder/"report.json").write_text(json.dumps(result,indent=2))
     def worst(key,p="p95"):
         return max((c[key][p] for c in client_results if c[key][p] is not None),default=None)
@@ -333,6 +354,15 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                    worst_alert_visible_p95=worst("observed_alert_transition_to_visible_row_ms"),
                    missing=sum(c["missing"] for c in client_results),alert_mismatches=sum(c["alert_transition_mismatch_batches"] for c in client_results),
                    intermediate_row_mismatches=sum(c["intermediate_row_mismatch_batches"] for c in client_results))
+    metric_keys={"t1":"source_commit_to_mapped_ms","t3":"delta_ready_to_received_ms",
+                 "t4":"received_to_visible_dom_ms","e2e":"source_commit_to_visible_dom_ms",
+                 "alert":"observed_alert_transition_to_receipt_ms","alert_visible":"observed_alert_transition_to_visible_row_ms",
+                 "planned_receipt":"planned_write_to_receipt_ms"}
+    compact["worst_client_metrics"]={k:{p:worst(v,p) for p in ("p50","p95","p99","max")} for k,v in metric_keys.items()}
+    compact["median_lightweight_payload_bytes"]=statistics.median([c["received_payload_bytes_measured"] for c in client_results if not c["browser"]]) if any(not c["browser"] for c in client_results) else None
+    compact["min_browser_render_correlation_pct"]=min((c["measured_children_render_correlation_pct"] for c in client_results if c["browser"]),default=None)
+    compact["total_revision_gaps"]=sum(c["gaps"] for c in client_results)
+    compact["max_browser_clock_probe_round_trip_ms"]=max((v["round_trip_ms"] for x in browser_clocks for v in x.values()),default=None)
     print("TRIAL "+json.dumps(compact,separators=(",",":")),flush=True)
     return compact
 
@@ -344,7 +374,12 @@ async def main(args):
     server=http.server.ThreadingHTTPServer(("127.0.0.1",UI),functools.partial(Quiet,directory=str(HERE/"ui-dist")))
     threading.Thread(target=server.serve_forever,daemon=True).start()
     summary=dict(method="matched three-stack replay",commit=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),python=sys.version,dotnet=subprocess.check_output(["dotnet","--version"],text=True).strip(),
-                 platform=sys.platform,logical_cpus=os.cpu_count(),results=[])
+                 platform=sys.platform,logical_cpus=os.cpu_count(),total_trials=len(args.profiles)*len(args.sessions)*args.repetitions*len(STACKS),results=[])
+    live=dict(phase="starting",total_trials=summary["total_trials"],samples=[])
+    atomic_json(out/"summary.json",summary)
+    atomic_json(out/"live.json",live)
+    if args.parity_report:
+        atomic_json(out/"parity-report.json",json.loads(Path(args.parity_report).read_text()))
     try:
         async with async_playwright() as pw:
             for profile in args.profiles:
@@ -361,10 +396,20 @@ async def main(args):
                         states,final,rows_at=oracle(fixture)
                         order=STACKS[rep%3:]+STACKS[:rep%3]
                         for stack in order:
-                            result=await trial(stack,fixture,fingerprint,sessions,args.browsers,args.poll_ms,case/stack,pw,states,final,rows_at)
+                            live.update(phase="connecting",stack=stack,profile=profile,seed=seed,sessions=sessions,samples=[])
+                            atomic_json(out/"live.json",live)
+                            result=await trial(stack,fixture,fingerprint,sessions,args.browsers,args.poll_ms,case/stack,pw,states,final,rows_at,live if args.monitor else None,args.raw_samples)
                             summary["results"].append(result)
-                            (out/"summary.json").write_text(json.dumps(summary,indent=2))
-    finally:server.shutdown();server.server_close()
+                            atomic_json(out/"summary.json",summary)
+                            live["phase"]="trial complete";atomic_json(out/"live.json",live)
+                            write_report(out)
+        live["phase"]="complete" if all(r["correct"] for r in summary["results"]) else "failed correctness"
+    except BaseException as exc:
+        live["phase"]="interrupted";live["error"]=str(exc)
+        raise
+    finally:
+        atomic_json(out/"live.json",live);write_report(out)
+        server.shutdown();server.server_close()
     if not all(r["correct"] for r in summary["results"]):raise SystemExit("Correctness gates failed; inspect reports")
 
 if __name__=="__main__":
@@ -379,6 +424,9 @@ if __name__=="__main__":
     p.add_argument("--poll-ms",type=int,choices=[50,100],default=100)
     p.add_argument("--browsers",type=int,default=1)
     p.add_argument("--exception-rate",type=float,default=.1)
+    p.add_argument("--monitor",action="store_true",help="sample live progress/RSS once per second")
+    p.add_argument("--raw-samples",action="store_true",help="export gzip JSON client latency samples after each trial")
+    p.add_argument("--parity-report",help="optional parity-report.json to embed in report")
     p.add_argument("--output",default=str(ROOT/"benchmark-results"/("matched-"+time.strftime("%Y%m%d-%H%M%S"))))
     args=p.parse_args()
     if min(args.sessions)<=0 or min(args.repetitions,args.seconds)<=0 or args.warmup<0 or args.recovery<0 or args.browsers<1 or not 0<=args.exception_rate<=1:p.error("invalid test parameters")

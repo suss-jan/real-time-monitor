@@ -24,9 +24,11 @@ jobs:
       - run: pip install -r experiments/matched-stack/requirements.txt
       - run: python -m playwright install --with-deps chromium
       - run: python experiments/matched-stack/test_fixture.py
+      - run: python experiments/matched-stack/test_report.py
       - run: bash experiments/matched-stack/build.sh
       - run: python experiments/matched-stack/parity.py --output benchmark-results/matched-parity
-      - run: python experiments/matched-stack/run.py --profiles peak --sessions 30 --repetitions 1 --warmup 3 --seconds 6 --browsers 1 --output benchmark-results/matched-ci
+      - run: python experiments/matched-stack/run.py --profiles peak --sessions 30 --repetitions 1 --warmup 3 --seconds 6 --browsers 1 --monitor --raw-samples --parity-report benchmark-results/matched-parity/parity-report.json --output benchmark-results/matched-ci
+      - run: python experiments/matched-stack/check_report.py benchmark-results/matched-ci/report.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -36,4 +38,9 @@ jobs:
             benchmark-results/matched-ci/**/backend.json
             benchmark-results/matched-ci/**/backend.log
             benchmark-results/matched-ci/summary.json
+            benchmark-results/matched-ci/live.json
+            benchmark-results/matched-ci/report.html
+            benchmark-results/matched-ci/report-preview.png
+            benchmark-results/matched-ci/parity-report.json
+            benchmark-results/matched-ci/**/client-samples.json.gz
             benchmark-results/matched-parity/parity-report.json
