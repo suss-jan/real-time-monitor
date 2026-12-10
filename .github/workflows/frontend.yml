@@ -1,0 +1,41 @@
+name: Frontend checks
+
+on:
+  pull_request:
+    branches: ['integrated-testing']
+    paths:
+      - 'frontend/**'
+      - 'contracts/**'
+      - '.github/workflows/frontend.yml'
+  push:
+    branches:
+      - 'frontend'
+    paths:
+      - 'frontend/**'
+      - 'contracts/**'
+      - '.github/workflows/frontend.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    # Pin the OS because this Playwright release does not support Ubuntu 26.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # The first dependency resolution must be reviewed and locked before adopting npm ci.
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
