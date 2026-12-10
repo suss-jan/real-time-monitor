@@ -11,13 +11,20 @@ import sys
 import time
 from urllib.request import urlopen
 
-from scripts.verify import verify as verify_source
-
 ROOT = Path(__file__).resolve().parent
 API = ROOT / "backend/src/Api"
 FRONTEND = ROOT / "frontend"
 RESULTS = ROOT / "benchmark-results"
 NPM = "npm.cmd" if os.name == "nt" else "npm"
+
+
+def verify_source(**kwargs):
+    try:
+        from scripts.verify import verify
+    except ModuleNotFoundError:
+        print("Missing verification tool: scripts/verify.py. Copy it from the matching revision or explicitly use --skip-verify.")
+        return False
+    return verify(**kwargs)
 
 
 def checked(args, cwd=ROOT):

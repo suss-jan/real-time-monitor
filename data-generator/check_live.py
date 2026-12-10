@@ -76,7 +76,10 @@ workorders:
                     value["sourceAsOf"] > first["sourceAsOf"] and
                     any(r["generatedQuantity"] > 0 for r in value["orders"]) and
                     any(a["ruleId"] == "schedule-shortfall" for a in value["alerts"])):
-                    print("Continuous source + default API path + schedule shortfall verified", flush=True)
+                    dashboard = value["dashboard"]
+                    assert dashboard["active"] is None
+                    assert dashboard["generationPending"] == sum(r["generatedQuantity"] < r["quantity"] for r in value["orders"])
+                    print("Continuous source + default API path + schedule shortfall + pending generation verified", flush=True)
                     return
             except (OSError, ValueError):
                 pass

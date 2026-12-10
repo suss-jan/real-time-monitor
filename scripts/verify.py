@@ -40,11 +40,11 @@ def in_scope(name, command):
     if command == "all":
         return True
     if name in {"run.py", "scripts/verify.py", "pyproject.toml", "uv.lock",
-                "backend/Directory.Build.props"}:
+                "backend/Directory.Build.props", "backend/Directory.Build.targets"}:
         return True
     if name.startswith("backend/src/"):
         return True
-    if name.startswith("frontend/src/") or name in {
+    if name.startswith(("frontend/src/", "frontend/public/")) or name in {
         "frontend/index.html", "frontend/package.json", "frontend/vite.config.ts",
         "frontend/tsconfig.json", "frontend/package-lock.json"}:
         return True
