@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import math
 import os
+import signal
 import time
 import uuid
 
@@ -100,4 +101,9 @@ def run(config_path: Path):
 
 
 if __name__ == "__main__":
+    def interrupt(_signum, _frame):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, interrupt)
+    if hasattr(signal, "SIGBREAK"):
+        signal.signal(signal.SIGBREAK, interrupt)
     run(Path(os.environ.get("SIMULATOR_CONFIG", CONFIG)).absolute())

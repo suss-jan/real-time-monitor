@@ -48,6 +48,7 @@ builder.Services.AddSingleton<ISourceReader>(sp =>
 builder.Services.AddSingleton<IUpdatePublisher, SignalRPublisher>();
 builder.Services.AddSingleton<MonitorTelemetry>();
 builder.Services.AddSingleton(sp => new PublicationBuffer(sp.GetRequiredService<IOptions<PublicationOptions>>().Value.BufferCapacity));
+builder.Services.AddHostedService<BenchmarkMetrics>();
 builder.Services.AddHostedService<PublicationWorker>();
 builder.Services.AddHostedService<IngestionWorker>();
 builder.Services.AddControllers();

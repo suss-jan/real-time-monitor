@@ -18,3 +18,7 @@ obj/
 .DS_Store
 
 *.simulator.lock
+
+.run-logs/
+benchmark-results/
+BenchmarkDotNet.Artifacts/
