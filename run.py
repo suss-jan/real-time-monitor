@@ -87,7 +87,7 @@ def ready(url):
 
 
 @contextlib.contextmanager
-def stack(logdir, config=None, db=None, metrics=None, frontend=True):
+def stack(logdir, config=None, db=None, metrics=None, frontend=True, preview=False):
     assert_free(5080)
     if frontend:
         assert_free(5173)
@@ -110,7 +110,7 @@ def stack(logdir, config=None, db=None, metrics=None, frontend=True):
         ui = None
         if frontend:
             uilog = logdir / "frontend.log"
-            ui = spawn([NPM, "run", "dev", "--", "--port", "5173", "--strictPort"], FRONTEND, uilog)
+            ui = spawn([NPM, "run", "preview" if preview else "dev", "--", "--port", "5173", "--strictPort"], FRONTEND, uilog)
             cleanup.callback(stop, ui)
             wait_for(lambda: ready("http://127.0.0.1:5173/"), ui, uilog)
         yield writer, api, ui

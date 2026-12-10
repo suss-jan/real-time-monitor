@@ -12,7 +12,7 @@ import uuid
 import yaml
 
 # run.py is the root entry point; importing these definitions does not start anything.
-from run import ROOT, RESULTS, FRONTEND, build, stack
+from run import ROOT, RESULTS, FRONTEND, NPM, build, stack, spawn, stop, checked
 
 
 def percentile(values, q):
@@ -61,9 +61,25 @@ def metrics_summary(path, start, end):
     for point in raw:
         if start <= point["at"] < end:
             grouped.setdefault(point["name"],[]).append(point["value"])
-    return {name:({"sum":sum(values),"samples":len(values)} if name in
-                  ("monitor.source.rows","monitor.changed.rows","monitor.failures","monitor.publication.failed.revisions")
-                  else distribution(values)) for name,values in grouped.items()}
+    summary = {}
+    for name, values in grouped.items():
+        if name in ("monitor.source.rows","monitor.changed.rows","monitor.failures","monitor.publication.failed.revisions"):
+            summary[name] = {"sum":sum(values),"samples":len(values)}
+        elif name.endswith(".total") or name.endswith(".allocated_total.bytes"):
+            summary[name] = {"first":values[0],"last":values[-1],"delta":values[-1]-values[0],"samples":len(values)}
+        else:
+            summary[name] = distribution(values)
+    return summary
+
+
+def browser_summary(db, path):
+    samples=json.loads(path.read_text())
+    with sqlite3.connect(db) as conn:
+        created = {key:epoch_ms(at) for key,at in conn.execute("SELECT target_id, created_at FROM target")}
+    values=[s["visibleAt"]-created[s["targetId"]] for s in samples if s["targetId"] in created]
+    if len(values)!=len(samples) or not values or min(values)<0:
+        raise RuntimeError("Browser probe did not match newly created source targets")
+    return {"source_target_to_visible_dom_ms":distribution(values),"observations":samples}
 
 
 def benchmark(name):
@@ -91,15 +107,35 @@ def benchmark(name):
                                   missing_probability=0,visibility_delay_ms=100)
     workload["market_data"]["enabled"]=False
     config.write_text(yaml.safe_dump(workload),encoding="utf-8")
-    with stack(folder,config=config,db=db,metrics=metrics,frontend=False) as (writer,api,_):
-        subprocess.run(["node","benchmarks/clients.mjs",str(clientfile),str(p["clients"]),
-                        str(p["warmup_seconds"]),str(p["seconds"]),str(p["drain_seconds"])],
-                       cwd=FRONTEND,check=True,timeout=p["warmup_seconds"]+p["seconds"]+p["drain_seconds"]+45)
-        if writer.poll() is not None or api.poll() is not None:
-            raise RuntimeError("Source or API exited during benchmark")
+    browser_samples = p.get("browser_samples",0)
+    if browser_samples:
+        checked([NPM,"run","build"], FRONTEND)
+    with stack(folder,config=config,db=db,metrics=metrics,frontend=bool(browser_samples),
+               preview=bool(browser_samples)) as (writer,api,_):
+        browser = None
+        try:
+            if browser_samples:
+                browser = spawn(["node","benchmarks/browser.mjs",str(folder/"browser.json"),str(browser_samples)],
+                                FRONTEND,folder/"browser.log")
+            subprocess.run(["node","benchmarks/clients.mjs",str(clientfile),str(p["clients"]),
+                            str(p["warmup_seconds"]),str(p["seconds"]),str(p["drain_seconds"])],
+                           cwd=FRONTEND,check=True,timeout=p["warmup_seconds"]+p["seconds"]+p["drain_seconds"]+45)
+            if browser and browser.wait(timeout=30)!=0:
+                raise RuntimeError("Browser probe failed; see browser.log")
+            if writer.poll() is not None or api.poll() is not None:
+                raise RuntimeError("Source or API exited during benchmark")
+        finally:
+            if browser:
+                stop(browser)
     raw=json.loads(clientfile.read_text())
     report=summarize(db,raw,p)
     report["backend_metrics"]=metrics_summary(metrics,raw["start"],raw["end"])
+    if browser_samples:
+        report["browser"]=browser_summary(db,folder/"browser.json")
+    counters=report["backend_metrics"]
+    report["source_rows_per_committed_workorder"]=round(counters.get("monitor.source.rows",{}).get("sum",0)/max(1,report["committed_in_window"]),2)
+    report["backend_failure_count"]=counters.get("monitor.failures",{}).get("sum",0)
+    report["failed_publication_revisions"]=counters.get("monitor.publication.failed.revisions",{}).get("sum",0)
     report["profile"]=p
     report["host"]={"platform":platform.platform(),"python":platform.python_version(),
                     "dotnet":subprocess.check_output(["dotnet","--version"],text=True).strip(),
@@ -111,5 +147,5 @@ def benchmark(name):
     (folder/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(json.dumps(report,indent=2),flush=True)
     print(f"Report: {folder/'report.json'}",flush=True)
-    if not report["correctness_pass"] or "error" in report["backend_metrics"]:
+    if not report["correctness_pass"] or "error" in report["backend_metrics"] or report["failed_publication_revisions"] or report["backend_failure_count"]:
         raise SystemExit("Benchmark correctness or telemetry check failed; inspect report/logs")

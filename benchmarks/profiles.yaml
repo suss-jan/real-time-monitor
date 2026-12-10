@@ -26,3 +26,14 @@ stress:
   target_arrivals_per_second: 40
   workorders_per_second: 600
   batch_ms: 100
+
+browser:
+  seconds: 20
+  warmup_seconds: 2
+  drain_seconds: 3
+  clients: 2
+  initial_targets: 30
+  target_arrivals_per_second: 6
+  workorders_per_second: 80
+  batch_ms: 100
+  browser_samples: 5

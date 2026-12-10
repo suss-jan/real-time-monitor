@@ -8,7 +8,7 @@ on:
       profile:
         description: Synthetic workload profile
         type: choice
-        options: [smoke, standard, stress]
+        options: [smoke, standard, stress, browser]
         default: smoke
 permissions:
   contents: read
@@ -31,6 +31,10 @@ jobs:
       - run: python -m unittest discover -s benchmarks -v
       - name: Verify root launcher
         run: python benchmarks/check_launcher.py
+      - name: Install browser for optional DOM probe
+        if: inputs.profile == 'browser'
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
       - name: Run live workload
         env:
           PROFILE: ${{ inputs.profile || 'smoke' }}
@@ -47,6 +51,7 @@ jobs:
             benchmark-results/**/report.json
             benchmark-results/**/metrics.json
             benchmark-results/**/config.yaml
+            benchmark-results/**/browser.json
             benchmark-results/**/*.log
             BenchmarkDotNet.Artifacts/results/**
             .run-logs/*.log
