@@ -22,10 +22,10 @@ def checked(args, cwd=ROOT):
 
 
 def setup():
-    for name in ("dotnet", NPM, "node"):
+    for name in ("uv", "dotnet", NPM, "node"):
         if not shutil.which(name):
             raise RuntimeError(f"Missing prerequisite: {name}")
-    checked([sys.executable, "-m", "pip", "install", "-r", "data-generator/requirements.txt"])
+    checked(["uv", "sync"])
     checked([NPM, "install"], FRONTEND)
     build()
 
@@ -148,7 +148,7 @@ def main():
     elif command == "microbenchmark":
         checked(["dotnet", "run", "-c", "Release", "--project", "backend/benchmarks", "--", "--filter", "*"])
     else:
-        raise SystemExit("Usage: python run.py [setup|start|test|benchmark [profile]|microbenchmark]")
+        raise SystemExit("Usage: uv run run.py [setup|start|test|benchmark [profile]|microbenchmark]")
 
 
 if __name__ == "__main__":

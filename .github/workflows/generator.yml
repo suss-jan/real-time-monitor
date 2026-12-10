@@ -2,23 +2,20 @@ name: Synthetic generator checks
 on:
   pull_request:
     branches: ['integrated-testing']
-    paths: ['data-generator/**', '.github/workflows/generator.yml']
+    paths: ['data-generator/**', 'pyproject.toml', 'uv.lock', '.github/workflows/generator.yml']
   push:
     branches: ['data-simulator']
-    paths: ['data-generator/**', '.github/workflows/generator.yml']
+    paths: ['data-generator/**', 'pyproject.toml', 'uv.lock', '.github/workflows/generator.yml']
 permissions:
   contents: read
 jobs:
   tests:
     runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: data-generator
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v6
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements.txt
-      - run: python -m unittest -v
-      - run: python scenario.py --db "${{ runner.temp }}/fictional-demo.db" --orders 24
+      - run: uv sync
+      - run: uv run python -m unittest discover -s data-generator -v
+      - run: uv run python data-generator/scenario.py --db "${{ runner.temp }}/fictional-demo.db" --orders 24

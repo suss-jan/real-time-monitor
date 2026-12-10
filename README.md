@@ -7,23 +7,23 @@ Independent educational real-time monitoring application with entirely fictional
 From the repository root:
 
 ```sh
-python run.py setup   # first time: install dependencies and build
-python run.py         # start all three components
+uv run python run.py setup   # first time: install dependencies and build
+uv run python run.py         # start all three components
 ```
 
-Open http://127.0.0.1:5173. Ctrl+C stops the stack in reverse order. The launcher waits for the simulator and backend readiness, uses the default database path, and writes component logs to .run-logs/. Edit data-generator/config.yaml for workload; set duration_seconds: 0 for continuous runs. For finite runs the launcher stops the stack when the generator finishes. Stop other processes using ports 5080/5173 before launching. Requires Python 3.11+, .NET 10 SDK and Node 22.12+. See [simulator instructions](data-generator/README.md) for reset safeguards. A forced shutdown may leave a simulator lock; inspect it before removal.
+Open http://127.0.0.1:5173. Ctrl+C stops the stack in reverse order. The launcher waits for the simulator and backend readiness, uses the default database path, and writes component logs to .run-logs/. Edit data-generator/config.yaml for workload; set duration_seconds: 0 for continuous runs. For finite runs the launcher stops the stack when the generator finishes. Stop other processes using ports 5080/5173 before launching. Requires uv and Python 3.11+, .NET 10 SDK and Node 22.12+. See [simulator instructions](data-generator/README.md) for reset safeguards. A forced shutdown may leave a simulator lock; inspect it before removal.
 
 ## Benchmarks
 
 ```sh
-python run.py test
-python run.py benchmark smoke
-python run.py benchmark standard
-python run.py benchmark stress
-python run.py microbenchmark
+uv run python run.py test
+uv run python run.py benchmark smoke
+uv run python run.py benchmark standard
+uv run python run.py benchmark stress
+uv run python run.py microbenchmark
 ```
 
-See [benchmark setup and interpretation](docs/performance/README.md). The benchmark uses isolated database files and writes local reports under benchmark-results/. No production latency claims.
+See [benchmark setup and interpretation](docs/performance/README.md). The benchmark uses isolated database files and writes local reports under benchmark-results/. No production latency claims. See the permanent [performance decision log](docs/performance/PERFORMANCE.md). Python and uv are development-only tools; no production runtime dependency.
 
 ## Branch workflow
 

@@ -19,13 +19,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v6
         with:
           python-version: '3.12'
+      - run: uv sync
       - run: dotnet build backend/ExecutionMonitoring.slnx -c Release
       - run: dotnet test backend/ExecutionMonitoring.slnx --no-build -c Release
-      - run: python -m pip install -r data-generator/requirements.txt
-      - run: python -m unittest discover -s data-generator -v
+      - run: uv run python -m unittest discover -s data-generator -v
       - run: npm install --no-audit --no-fund && npm run typecheck && npm run lint && npm test && npm run build
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
@@ -33,13 +33,13 @@ jobs:
       - run: npm run test:e2e
         working-directory: frontend
       - name: Test continuous simulator with default backend path
-        run: python data-generator/check_live.py
+        run: uv run python data-generator/check_live.py
       - name: Test live source to browser
         shell: bash
         run: |
           set -euo pipefail
           db="$RUNNER_TEMP/live-demo.db"
-          python data-generator/scenario.py --db "$db" --orders 24 --mode stream --speed 60 > "$RUNNER_TEMP/generator.log" 2>&1 &
+          uv run python data-generator/scenario.py --db "$db" --orders 24 --mode stream --speed 60 > "$RUNNER_TEMP/generator.log" 2>&1 &
           generator=$!
           api=""
           trap 'kill "$generator" ${api:-} 2>/dev/null || true; tail -40 "$RUNNER_TEMP/generator.log"; tail -40 "$RUNNER_TEMP/api.log" 2>/dev/null || true' EXIT

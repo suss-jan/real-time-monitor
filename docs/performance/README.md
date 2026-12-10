@@ -1,15 +1,15 @@
 # Benchmark setup — independent synthetic application
 
-Run from repository root. Requires Python 3.11+, .NET 10 SDK and Node 22.12+.
+Run from repository root. Requires uv and Python 3.11+, .NET 10 SDK and Node 22.12+.
 
 ```sh
-python run.py setup
-python run.py benchmark smoke
-python run.py benchmark standard
-python run.py benchmark stress
-python run.py microbenchmark
+uv run python run.py setup
+uv run python run.py benchmark smoke
+uv run python run.py benchmark standard
+uv run python run.py benchmark stress
+uv run python run.py microbenchmark
 # Optional Chromium DOM probe (install Chromium once in frontend first):
-python run.py benchmark browser
+uv run python run.py benchmark browser
 ```
 
 Stop any running stack first. The load harness uses a fresh isolated DB in benchmark-results, starts the real continuous generator, Release backend and real SignalR clients, waits for warmup, measures a fixed window and captures a drain interval. It does not overwrite demo.db or change the application's YAML. Edit benchmarks/profiles.yaml for independent workloads. Results include configuration, commit and runtime versions, raw measurements, client observations and logs. Do not compare shared CI runner times to a workstation or claim production capacity.
@@ -24,3 +24,6 @@ Stop any running stack first. The load harness uses a fresh isolated DB in bench
 
 ## Interpretation
 Check correctness and achieved rate first; an undersupplied writer does not establish backend capacity. Then inspect query vs apply vs publish timing and queue buildup. The SQLite adapter now reads only newly appended rows on normal polls. The initial read and periodic full reconciliation remain intentionally separate. Compare monitor.source.incremental.rows and monitor.source.full.rows; source records include all fact types, not only WorkOrders. Increasing session size still increases reconciliation and read-model work. Tune only measured bottlenecks. CI smoke results are for reproducibility, not performance gates.
+
+## Permanent results and decision log
+See [PERFORMANCE.md](PERFORMANCE.md) for the evidence, before/after comparisons and ordered next experiments. Preserve selected JSON reports in results/; do not commit raw databases or large logs. Python and uv are development tooling only.

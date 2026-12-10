@@ -28,3 +28,7 @@ This is a public, independent educational project. Never add actual company data
 - Preserve wire compatibility where practical; document additive fields and migration decisions. Acknowledge unverified behaviour and run CI before proposing a merge.
 
 - The runtime frontend must remain backend-only. Use the separate data-generator for synthetic streams; test-only fixtures may model explicit API payloads but must not duplicate business rules or appear in the application bundle.
+
+## Performance change policy
+- Follow docs/performance/PERFORMANCE.md: record measured evidence, hypothesis, baseline commit and profile, change rationale, correctness tests, comparable after result, limitations and next decision. Keep selected JSON results, not generated DBs or large logs. Do not invent measurements or publish private workloads.
+- Use the single root uv project for Python development commands (uv sync; uv run python ...). Spawn Python children using sys.executable to preserve the managed environment. Neither uv nor Python is required by the production runtime.

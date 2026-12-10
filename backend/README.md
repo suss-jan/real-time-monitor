@@ -5,8 +5,8 @@ Requires .NET 10 SDK and a NEW fictional database from data-generator. This is a
 From the repository root:
 
 ```sh
-python -m pip install -r data-generator/requirements.txt
-python data-generator/generator.py
+uv sync
+uv run python data-generator/generator.py
 dotnet test backend/ExecutionMonitoring.slnx
 dotnet run --project backend/src/Api -- --urls http://127.0.0.1:5080
 ```
@@ -22,7 +22,7 @@ The default DB path resolves against the API content root to repository-root dem
 - Configurable rule thresholds. Unknown reference/quote data does not create or clear a breach. Previously open alerts retain their last observation while data is unavailable. A terminal target closes an applicable alert as NoLongerApplicable, not Recovered.
 - Built-in metrics and traces, optional OTLP exporter via OTEL_EXPORTER_OTLP_ENDPOINT; no technical metrics in business UI.
 
-Current-clock quantities use running totals and indexed pending effective times. Unchanged read-model collections and dashboard are reused across revisions. A bounded FIFO publication worker delivers updates independently until saturation applies backpressure. Delivery retries once before recording a failure; snapshot recovery restores latest state, not durable alert history. See [ADR 0004](../docs/decisions/0004-cache-publication.md). No latency guarantees or load-test results. Do not expose it publicly as a service without authentication, authorization, origin policy and security review.
+Current-clock quantities use running totals and indexed pending effective times. Unchanged read-model collections and dashboard are reused across revisions. A bounded FIFO publication worker delivers updates independently until saturation applies backpressure. Delivery retries once before recording a failure; snapshot recovery restores latest state, not durable alert history. See [ADR 0004](../docs/decisions/0004-cache-publication.md). No latency guarantees; see [measured synthetic results](../docs/performance/PERFORMANCE.md). Do not expose it publicly as a service without authentication, authorization, origin policy and security review.
 
 ## Configuration ownership
 One host appsettings.json contains Ingestion (poll and reconcile), DataSource:Sqlite (path and command timeout), Alerts (domain rule settings), and Publication (queue capacity and send timeout). Use --DataSource:Sqlite:DatabasePath or DataSource__Sqlite__DatabasePath. The old Ingestion:DatabasePath override remains supported and takes precedence if supplied; remove it when migrating. Other moved settings must use their new sections. Defaults are independent demo choices, not production requirements.

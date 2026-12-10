@@ -1,11 +1,11 @@
 # Independent synthetic source
 
 ## Continuous simulator (default)
-Requires Python 3.11+. From the repository root:
+Requires uv and Python 3.11+. From the repository root:
 
 ```sh
-python -m pip install -r data-generator/requirements.txt
-python data-generator/generator.py
+uv sync
+uv run python data-generator/generator.py
 ```
 
 Edit only `data-generator/config.yaml`. Relative paths resolve against that file; default `../demo.db` is the repository-root database used by the API. Stop the backend and generator before restarting a run. The simulator deletes and recreates a recognized disposable synthetic DB at the same path by default; it refuses foreign DBs, links, existing journal sidecars and concurrent simulator writers. It does not remove sidecars or overwrite arbitrary existing files. A stale .simulator.lock after abnormal termination must be inspected and removed manually only after confirming the old process has stopped. Reset is not hot replacement of an open database. Set reset_existing: false to refuse replacement. A fresh session ID is generated for each run. No resume of a partially generated run.
@@ -14,7 +14,7 @@ Parameters control initial Targets, independent arrivals per second, planned poi
 
 ## Deterministic regression scenario
 ```sh
-python data-generator/scenario.py --db scenario.db --mode stream --speed 60
-python -m unittest discover -s data-generator -v
+uv run python data-generator/scenario.py --db scenario.db --mode stream --speed 60
+uv run python -m unittest discover -s data-generator -v
 ```
-The historical finite-session replay is retained for functional integration tests; it still requires a new DB path and has no reset behavior. The same independent schema is shared by both modes. No real source, proprietary schema, internal data, or production rate claims. The continuous simulator is not yet a measured benchmark harness.
+The historical finite-session replay is retained for functional integration tests; it still requires a new DB path and has no reset behavior. The same independent schema is shared by both modes. No real source, proprietary schema, internal data, or production rate claims. The continuous simulator is used by the benchmark harness. One root uv project manages Python dependencies; run commands from repository root.
