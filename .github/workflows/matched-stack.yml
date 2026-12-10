@@ -25,6 +25,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python experiments/matched-stack/test_fixture.py
       - run: bash experiments/matched-stack/build.sh
+      - run: python experiments/matched-stack/parity.py --output benchmark-results/matched-parity
       - run: python experiments/matched-stack/run.py --profiles peak --sessions 30 --repetitions 1 --warmup 3 --seconds 6 --browsers 1 --output benchmark-results/matched-ci
       - uses: actions/upload-artifact@v4
         if: always()
@@ -35,3 +36,4 @@ jobs:
             benchmark-results/matched-ci/**/backend.json
             benchmark-results/matched-ci/**/backend.log
             benchmark-results/matched-ci/summary.json
+            benchmark-results/matched-parity/parity-report.json

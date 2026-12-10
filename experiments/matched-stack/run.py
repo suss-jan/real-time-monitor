@@ -77,22 +77,23 @@ async def ready(proc):
 
 class Client:
     def __init__(self,stack):
-        self.stack=stack;self.events=[];self.pending=[];self.rev=None;self.gaps=0;self.duplicates=0;self.error=None
-    def accept(self,d,at):
-        if self.rev is None:self.pending.append((d,at));return
+        self.stack=stack;self.events=[];self.pending=[];self.rev=None;self.gaps=0;self.duplicates=0;self.error=None;self.wire_bytes=0
+    def accept(self,d,at,wire_bytes=0):
+        if self.rev is None:self.pending.append((d,at,wire_bytes));return
         if d["revision"]<=self.rev:self.duplicates+=1;return
         if d["revision"]!=self.rev+1:self.gaps+=1
         self.rev=d["revision"]
         self.events.append(dict(revision=self.rev,tick=d["tick"],at=at,readAt=d["readAt"],readyAt=d["readyAt"],
-                                children=d["children"],alerts=d["alerts"]))
+                                children=d["children"],alerts=d["alerts"],rows=d["rows"],wireBytes=wire_bytes))
     def frames(self,raw,at):
+        self.wire_bytes+=len(raw.encode('utf-8'))
         if self.stack=="dotnet-signalr":
             for frame in raw.split("\x1e"):
                 if not frame:continue
                 msg=json.loads(frame)
-                if msg.get("type")==1 and msg.get("target")=="Delta":self.accept(msg["arguments"][0],at)
+                if msg.get("type")==1 and msg.get("target")=="Delta":self.accept(msg["arguments"][0],at,len(frame.encode("utf-8"))+1)
                 if msg.get("type")==7:raise RuntimeError("SignalR closed")
-        else:self.accept(json.loads(raw),at)
+        else:self.accept(json.loads(raw),at,len(raw.encode("utf-8")))
     async def read(self):
         try:
             async for raw in self.ws:self.frames(raw,now())
@@ -111,7 +112,7 @@ class Client:
         self.task=asyncio.create_task(self.read())
         snap=await asyncio.to_thread(snapshot_http)
         self.rev=self.initial_revision=snap["revision"];self.initial_tick=snap["tick"]
-        for d,at in self.pending:self.accept(d,at)
+        for d,at,size in self.pending:self.accept(d,at,size)
         self.pending=[]
     async def stop(self):
         if hasattr(self,"task"):
@@ -119,22 +120,25 @@ class Client:
         if hasattr(self,"ws"):await self.ws.close()
     def result(self):
         return dict(events=self.events,gaps=self.gaps,duplicates=self.duplicates,error=self.error,
-                    initialRevision=self.initial_revision,initialTick=self.initial_tick)
+                    initialRevision=self.initial_revision,initialTick=self.initial_tick,wireBytes=self.wire_bytes)
 
 def oracle(fixture):
     # Independent batch calculation: do not reuse candidate heaps or cached quantities.
-    parents={};schedules={};children={};states={}
+    parents={};schedules={};children={};states={};rows_at={}
     for b in fixture["batches"]:
         tick=b["tick"]
         for p,q in b["parent"]:parents[p]=q
         for key,p,d,q in b["schedule"]:schedules.setdefault(p,[]).append((d,q))
         for key,p,d,q in b["child"]:children.setdefault(p,[]).append((d,q))
-        opened=set()
+        opened=set();rows={}
         for p,q in parents.items():
             e=sum(v for d,v in schedules.get(p,[]) if d<=tick)
             g=sum(v for d,v in children.get(p,[]) if d<=tick)
-            if e and 100*(e-g)/q>=10:opened.add(p)
-        states[tick]=opened
+            shortfall=100*(e-g)/q if e else None
+            is_open=shortfall is not None and shortfall>=10
+            if is_open:opened.add(p)
+            rows[p]=dict(id=p,qty=q,expected=e,generated=g,childCount=len(children.get(p,[])),shortfall=shortfall,open=is_open)
+        states[tick]=opened;rows_at[tick]=rows
     final={}
     last=fixture["batches"][-1]["tick"]
     for p,q in parents.items():
@@ -142,7 +146,7 @@ def oracle(fixture):
         g=sum(v for d,v in children.get(p,[]) if d<=last)
         final[p]=dict(id=p,qty=q,expected=e,generated=g,childCount=len(children.get(p,[])),
                       shortfall=100*(e-g)/q if e else None,open=p in states[last])
-    return states,final
+    return states,final,rows_at
 
 def compare_rows(actual,expected):
     actual={r["id"]:r for r in actual}
@@ -154,10 +158,11 @@ def compare_rows(actual,expected):
         if r["shortfall"] is not None and not math.isclose(r["shortfall"],e["shortfall"],abs_tol=1e-9):return False
     return True
 
-def summarize(c,commits,clock_commits,states,lo,hi,is_browser):
+def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_start,window_end):
     ids=set();source=[];delivery=[];render=[];end=[];frames=[];alert_latency=[];alert_render=[];alert_observations={};errors=0
     current=states[c["initialTick"]].copy()
     previous_tick=c["initialTick"]
+    current_rows=rows_at[previous_tick].copy();row_errors=0;measured_bytes=0
     events={e["revision"]:e for e in c["events"]}
     for e in c["events"]:
         expected=states[e["tick"]]
@@ -165,7 +170,13 @@ def summarize(c,commits,clock_commits,states,lo,hi,is_browser):
         actual={(a["id"],a["state"]) for a in e["alerts"]}
         errors+=int(actual!=expected_changes or len(actual)!=len(e["alerts"]))
         current=expected
-        if lo<e["tick"]<=hi:
+        expected_rows=rows_at[e["tick"]]
+        expected_changed={k:r for k,r in expected_rows.items() if r!=current_rows.get(k)}
+        row_errors+=int(not compare_rows(e["rows"],expected_changed))
+        current_rows=expected_rows
+        if window_start<=e["at"]<window_end:
+            measured_bytes+=e.get("wireBytes",0)
+        if lo<e["tick"]<=hi and window_start<=e["readyAt"]<window_end:
             delivery.append(e["at"]-e["readyAt"])
             # Last observable change before this poll, conditional on a net transition.
             for p,state in actual & expected_changes:
@@ -185,7 +196,7 @@ def summarize(c,commits,clock_commits,states,lo,hi,is_browser):
     for r in c.get("renders",[]):
         e=events.get(r["revision"])
         if not e:continue
-        if lo<r["tick"]<=hi:
+        if lo<r["tick"]<=hi and window_start<=e["readyAt"]<window_end:
             render.append(r["committed"]-e["at"])
             for visible in r.get("visible",[]):
                 key=(r["revision"],visible["id"],visible["open"])
@@ -194,10 +205,11 @@ def summarize(c,commits,clock_commits,states,lo,hi,is_browser):
                 if key in commits:end.append(r["committed"]-commits[key][1])
     for fr in c.get("frames",[]):
         e=events.get(fr["revision"])
-        if e and lo<fr["tick"]<=hi:frames.append(fr["at"]-e["at"])
-    received=sum(lo<e["tick"]<=hi for e in c["events"])
+        if e and lo<fr["tick"]<=hi and window_start<=e["readyAt"]<window_end:frames.append(fr["at"]-e["at"])
+    received=sum(lo<e["tick"]<=hi and window_start<=e["readyAt"]<window_end for e in c["events"])
     return dict(browser=is_browser,missing=len(commits)-len(ids),gaps=c["gaps"],duplicates=c["duplicates"],
-                error=c["error"],alert_transition_mismatch_batches=errors,
+                error=c["error"],alert_transition_mismatch_batches=errors,intermediate_row_mismatch_batches=row_errors,
+                received_payload_bytes_measured=measured_bytes,
                 source_commit_to_mapped_ms=dist(source),delta_ready_to_received_ms=dist(delivery),
                 received_to_visible_dom_ms=dist(render),source_commit_to_visible_dom_ms=dist(end),
                 received_to_next_frame_opportunity_ms=dist(frames),
@@ -205,7 +217,7 @@ def summarize(c,commits,clock_commits,states,lo,hi,is_browser):
                 observed_alert_transition_to_visible_row_ms=dist(alert_render),
                 measured_delta_count=received,rendered_delta_count=len(render))
 
-async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,states,final):
+async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,states,final,rows_at):
     folder.mkdir(parents=True,exist_ok=False)
     dbfile=folder/"source.db";met=folder/"backend.json"
     env=dict(os.environ,SOURCE_DB=str(dbfile),METRICS_PATH=str(met),POLL_MS=str(poll),
@@ -238,12 +250,13 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                     await page.wait_for_function("window.probe && (window.probe.ready || window.probe.error)",timeout=15000)
                     if await page.evaluate("window.probe.error"):raise RuntimeError(await page.evaluate("window.probe.error"))
                     pages.append(page)
-            started=time.perf_counter();cpu0=cpu1=0
+            started=time.perf_counter();start_epoch=now();window_start=start_epoch+lo;window_end=start_epoch+hi;cpu0=cpu1=0
+            warmed_rss=None
             for b in fixture["batches"][1:]:
                 tick=b["tick"];deadline=started+tick/1000
                 await asyncio.sleep(max(0,deadline-time.perf_counter()))
                 if tick==lo+STEP:
-                    c=monitor.cpu_times();cpu0=c.user+c.system;rss.append(monitor.memory_info().rss/2**20)
+                    c=monitor.cpu_times();cpu0=c.user+c.system;warmed_rss=monitor.memory_info().rss/2**20;rss.append(warmed_rss)
                 before=now();write_batch(db,b);after=now();clock_commits[tick]=after
                 if lo<tick<=hi:
                     lags.append(max(0,(time.perf_counter()-deadline)*1000))
@@ -259,10 +272,10 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
             else:raise RuntimeError("final clock not applied")
             await asyncio.sleep(1)
             correct_final=compare_rows(snap["rows"],final)
-            for c in light:client_results.append(summarize(c.result(),commits,clock_commits,states,lo,hi,False))
+            for c in light:client_results.append(summarize(c.result(),commits,clock_commits,states,rows_at,lo,hi,False,window_start,window_end))
             for page in pages:
                 c=await page.evaluate("window.probe")
-                client_results.append(summarize(c,commits,clock_commits,states,lo,hi,True))
+                client_results.append(summarize(c,commits,clock_commits,states,rows_at,lo,hi,True,window_start,window_end))
         finally:
             for c in light:
                 with suppress(Exception):await c.stop()
@@ -271,19 +284,26 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
             try:proc.wait(timeout=15)
             except subprocess.TimeoutExpired:proc.kill();proc.wait()
     raw=json.loads(met.read_text())
-    samples=[x for x in raw["samples"] if lo<x["tick"]<=hi]
+    samples=[x for x in raw["samples"] if window_start<=x["startedAt"]<window_end]
+    incremental=[x for x in samples if not x["full"]]
+    full=[x for x in samples if x["full"]]
     expected_count=RATES[fixture["profile"]]*fixture["measure"]//60
     correct=(correct_final and len(commits)==expected_count and len(client_results)==clients_n and raw["failures"]==0 and
-             all(not c["missing"] and not c["gaps"] and not c["error"] and not c["alert_transition_mismatch_batches"] for c in client_results)
-             and all(c["rendered_delta_count"]>0 for c in client_results if c["browser"]))
+             all(not c["missing"] and not c["gaps"] and not c["error"] and not c["alert_transition_mismatch_batches"] and not c["intermediate_row_mismatch_batches"] for c in client_results)
+             and bool(samples) and all(c["rendered_delta_count"]>0 for c in client_results if c["browser"]))
     result=dict(stack=stack,profile=fixture["profile"],seed=fixture["seed"],fixture_sha256=fixture_hash,
                 sessions=clients_n,browsers=browsers_n,measured_seconds=fixture["measure"],
                 offered_per_minute=RATES[fixture["profile"]],committed=len(commits),
                 actual_per_minute=len(commits)*60/fixture["measure"],poll_ms=poll,
                 final_targets=len(final),correct=correct,final_state_correct=correct_final,
                 source_query_mapping_ms=dist([s["query"] for s in samples]),
+                incremental_query_ms=dist([s["query"] for s in incremental]),full_query_ms=dist([s["query"] for s in full]),
+                facts_per_batch=dist([s["parents"]+s["schedules"]+s["children"] for s in samples]),
+                children_per_batch=dist([s["children"] for s in samples]),changed_rows_per_batch=dist([s["changedRows"] for s in samples]),
+                measured_poll_count=len(samples),full_poll_count=len(full),
+                measurement_start_epoch_ms=window_start,measurement_end_epoch_ms=window_end,
                 cache_rules_projection_ms=dist([s["apply"] for s in samples]),
-                peak_sampled_rss_mib=round(max(rss),2),startup_idle_rss_mib=round(idle_rss,2),
+                peak_sampled_rss_mib=round(max(rss),2),startup_idle_rss_mib=round(idle_rss,2),warmup_end_rss_mib=round(warmed_rss,2),
                 cpu_percent_one_core=round(100*(cpu1-cpu0)/fixture["measure"],2),
                 max_sampled_queue=max((s["depth"] for s in samples),default=None),
                 writer_lag_ms=dist(lags),backend_failures=raw["failures"],client_results=client_results)
@@ -295,7 +315,8 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                    worst_t4_p95=worst("received_to_visible_dom_ms"),worst_e2e_p95=worst("source_commit_to_visible_dom_ms"),
                    worst_alert_receipt_p95=worst("observed_alert_transition_to_receipt_ms"),
                    worst_alert_visible_p95=worst("observed_alert_transition_to_visible_row_ms"),
-                   missing=sum(c["missing"] for c in client_results),alert_mismatches=sum(c["alert_transition_mismatch_batches"] for c in client_results))
+                   missing=sum(c["missing"] for c in client_results),alert_mismatches=sum(c["alert_transition_mismatch_batches"] for c in client_results),
+                   intermediate_row_mismatches=sum(c["intermediate_row_mismatch_batches"] for c in client_results))
     print("TRIAL "+json.dumps(compact,separators=(",",":")),flush=True)
     return compact
 
@@ -321,10 +342,10 @@ async def main(args):
                         fingerprint=hashlib.sha256(content).hexdigest()
                         case=out/f"{profile}-{sessions}-r{rep+1}";case.mkdir()
                         (case/"fixture.json").write_bytes(content)
-                        states,final=oracle(fixture)
+                        states,final,rows_at=oracle(fixture)
                         order=STACKS[rep%3:]+STACKS[:rep%3]
                         for stack in order:
-                            result=await trial(stack,fixture,fingerprint,sessions,args.browsers,args.poll_ms,case/stack,pw,states,final)
+                            result=await trial(stack,fixture,fingerprint,sessions,args.browsers,args.poll_ms,case/stack,pw,states,final,rows_at)
                             summary["results"].append(result)
                             (out/"summary.json").write_text(json.dumps(summary,indent=2))
     finally:server.shutdown();server.server_close()

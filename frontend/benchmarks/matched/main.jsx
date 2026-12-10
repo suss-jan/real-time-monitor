@@ -8,17 +8,19 @@ const transport=params.get("transport");
 const now=()=>performance.timeOrigin+performance.now();
 const probe=window.probe={ready:false,error:null,events:[],renders:[],frames:[],gaps:0,duplicates:0,initialRevision:null,initialTick:null};
 let revision=null,rows=new Map(),pending=[],updateView=null,wireAt=0;
+const encoder=new TextEncoder();
+let wireBytes=0;
 class TimedWebSocket extends WebSocket {
-    constructor(...args){super(...args);this.addEventListener("message",()=>{wireAt=now();});}
+    constructor(...args){super(...args);this.addEventListener("message",e=>{wireAt=now();wireBytes=typeof e.data==="string"?encoder.encode(e.data).length:0;});}
 }
-function receive(delta,at){
-    if(revision===null){pending.push([delta,at]);return;}
+function receive(delta,at,size){
+    if(revision===null){pending.push([delta,at,size]);return;}
     if(delta.revision<=revision){probe.duplicates++;return;}
     if(delta.revision!==revision+1)probe.gaps++;
     revision=delta.revision;
     for(const r of delta.rows)rows.set(r.id,r);
     probe.events.push({revision,tick:delta.tick,at,readAt:delta.readAt,readyAt:delta.readyAt,
-        children:delta.children,alerts:delta.alerts});
+        children:delta.children,alerts:delta.alerts,rows:delta.rows,wireBytes:size});
     // Shared visible view: active alerts first, then stable ID, 30 visible rows.
     const ordered=[...rows.values()].sort((a,b)=>Number(b.open)-Number(a.open)||a.id.localeCompare(b.id));
     updateView({revision,tick:delta.tick,at,visible:ordered.slice(0,30),count:rows.size,open:ordered.filter(r=>r.open).length});
@@ -29,11 +31,11 @@ async function connect(){
             const c=new HubConnectionBuilder().withUrl(backend+"/hub",{
                 transport:HttpTransportType.WebSockets,skipNegotiation:true,WebSocket:TimedWebSocket
             }).configureLogging(LogLevel.Error).build();
-            c.on("Delta",d=>receive(d,wireAt||now()));c.onclose(e=>{probe.error=String(e||"Connection closed");});
+            c.on("Delta",d=>receive(d,wireAt||now(),wireBytes));c.onclose(e=>{probe.error=String(e||"Connection closed");});
             await c.start();
         }else{
             const ws=new WebSocket(backend.replace(/^http/,"ws")+"/ws");
-            ws.onmessage=e=>{const at=now();receive(JSON.parse(e.data),at);};
+            ws.onmessage=e=>{const at=now();receive(JSON.parse(e.data),at,encoder.encode(e.data).length);};
             ws.onclose=()=>{probe.error="Connection closed";};
             await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
         }
@@ -42,7 +44,7 @@ async function connect(){
         const snap=await response.json();
         revision=snap.revision;probe.initialRevision=revision;probe.initialTick=snap.tick;
         rows=new Map(snap.rows.map(r=>[r.id,r]));
-        for(const [d,at] of pending)receive(d,at);
+        for(const [d,at,size] of pending)receive(d,at,size);
         pending=[];
         probe.ready=true;
     }catch(e){probe.error=String(e);}

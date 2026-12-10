@@ -10,7 +10,7 @@ class FixtureTests(unittest.TestCase):
             self.assertEqual(sum(len(b["child"]) for b in a["batches"] if 20000<b["tick"]<=80000),rate)
     def test_oracle_has_breaches_and_final_recovery(self):
         fixture=make_fixture("peak",42,3,6,0,1)
-        states,final=oracle(fixture)
+        states,final,rows_at=oracle(fixture)
         self.assertTrue(any(states.values()))
         self.assertFalse(states[max(states)])
         self.assertTrue(all(r["expected"]==r["generated"]==r["qty"] for r in final.values()))
