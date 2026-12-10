@@ -14,7 +14,7 @@ export function AlertsPage({ onOpen }: { onOpen: (id: string) => void }) {
       <select aria-label="Alert rule" value={rule} onChange={e => setRule(e.target.value)}><option value="">All rules</option><option value="release">Release shortfall</option><option value="price">Reference price movement</option></select>
       <select aria-label="Alert state" value={state} onChange={e => setState(e.target.value)}><option value="">All states</option><option>Open</option><option>Cleared</option></select>
     </div>
-    <section className="panel scroll"><table><thead><tr><th>Order ID</th><th>Rule</th><th>Severity</th><th>Observed</th><th>Threshold</th><th>State</th><th>Clear reason</th><th>Opened</th><th>Changed</th></tr></thead>
+    <section className="panel scroll"><table><thead><tr><th scope="col">Order ID</th><th scope="col">Rule</th><th scope="col">Severity</th><th scope="col">Observed</th><th scope="col">Threshold</th><th scope="col">State</th><th scope="col">Clear reason</th><th scope="col">Opened</th><th scope="col">Changed</th></tr></thead>
       <tbody>{rows.map(a => <tr key={a.alertId}><td><button className="text-button" onClick={() => onOpen(a.targetId)}>{a.targetId}</button></td>
         <td>{a.ruleId === 'release' ? 'Release shortfall' : 'Reference price movement'}</td><td><Status value={a.severity}/></td>
         <td>{num(a.observedValue)} {a.unit}</td><td>{num(a.threshold)} {a.unit}</td><td>{a.state}</td><td>{clearReasonLabel(a.clearReason)}</td><td>{time(a.openedAt)}</td><td>{time(a.changedAt)}</td></tr>)}</tbody>
