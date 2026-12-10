@@ -1,10 +1,10 @@
 # Backend technology evaluation & delivery proposal
 
-Public educational version · independent synthetic monitoring application. This document deliberately excludes organisation-specific workload, dates, staffing, access arrangements and internal governance. It is not a production recommendation. For application design see [Architecture & Debugging Handbook](ARCHITECTURE_AND_DEBUGGING.md).
+Technical evaluation and alert-first delivery plan · For detailed application design see [Architecture & Debugging Handbook](ARCHITECTURE_AND_DEBUGGING.md).
 
 ## Executive summary
 
-Evaluate Python and .NET on an identical, time-boxed alerting vertical slice. Neither language is preselected. Choose a single implementation based on evidence for correctness, latency, capacity, readability, deployment and support. Separate prototype acceptance from production approval. Deliver live alert detection, alert list, investigation context, freshness and recovery first; add rich dashboard metrics and order investigation after business validation.
+Evaluate Python and .NET on a matched base-mode alerting vertical slice. Neither language is preselected. Choose a single implementation based on evidence for correctness, latency, capacity, readability, deployment and support. Separate prototype acceptance from production approval. Deliver live alert detection, alert list, investigation context, freshness and recovery first; add rich dashboard metrics and order investigation after business validation.
 
 ## Architecture
 
@@ -19,6 +19,8 @@ flowchart LR
 ```
 
 Keep business rules server-side; the UI displays data. One service with isolated responsibilities, not multiple microservices. Confirm upstream identity, ordering, timing, schedule quantity mode, corrections, lifecycle and valuation semantics before real-source integration.
+
+For actual classes, cache design and interactions, see [Backend comparison — architecture and UML](BACKEND_COMPARISON_ARCHITECTURE.md), including shared source generation and replay.
 
 ## Candidate technology
 
@@ -60,7 +62,7 @@ Pair deterministic synthetic replays on the same host, one backend at a time. Pi
 | U01 | User investigates an alert | Reason, order, timestamp and quantities identifiable |
 | M01 | Change a rule | Time same edit in both stacks; review clarity/tests |
 
-Pilot implementation: [experiment/python-backend](https://github.com/suss-jan/real-time-monitor/tree/experiment/python-backend/experiments/python-backend). Uses the existing public synthetic profiles (40, 200 and 600 WorkOrders/sec) for an initial short paired replay; these are independent synthetic inputs, not workload estimates. The initial experiment is base-mode only, uses distinct transport stacks and is not a final technology decision.
+Pilot implementation: [experiment/python-backend](https://github.com/suss-jan/real-time-monitor/tree/experiment/python-backend/experiments/python-backend). Uses the existing public synthetic profiles (40, 200 and 600 WorkOrders/sec) for an initial short paired replay; equivalent to 2,400, 12,000 and 36,000 WorkOrders/min requested; measured over eight seconds. The initial experiment is base-mode only, uses distinct transport stacks and is not a final technology decision.
 
 ## Feature roadmap
 
@@ -101,4 +103,12 @@ References: [.NET support](https://learn.microsoft.com/en-us/dotnet/core/release
 
 ## Initial pilot evidence
 
-[Paired Python/.NET pilot results](../performance/PYTHON_DOTNET_COMPARISON.md) — six short paired trials completed; both candidates passed measured child delivery and final state checks. Decision-grade evaluation remains pending.
+Six paired trials passed final state and measured child delivery checks. Peak actual input was 599.75 WorkOrders/s (35,985/min equivalent). Both handled the supplied rate; this is not a capacity ceiling. The Python pilot has narrower feature coverage than the .NET application. See the [full results, measurement boundaries and parity assessment](../performance/PYTHON_DOTNET_COMPARISON.md).
+
+![Source write to client receipt — P95](../performance/figures/receipt-p95.svg)
+
+![Cache update, rule evaluation and read-model projection — P95](../performance/figures/state-processing-p95.svg)
+
+![Backend process resident memory — sampled peak](../performance/figures/memory-rss.svg)
+
+.NET's state-processing stage is faster; Python's observed process resource use is lower. Both candidates remain credible. Final selection requires repeated longer trials, matched feature coverage, exact alert-transition and latency checks, and approved deployment/source compatibility.
