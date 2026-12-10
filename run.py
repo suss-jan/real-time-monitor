@@ -102,6 +102,9 @@ def stack(logdir, config=None, db=None, metrics=None, frontend=True, preview=Fal
         cleanup.callback(stop, writer)
         wait_for(lambda: "Source ready:" in genlog.read_text(encoding="utf-8", errors="replace"),
                  writer, genlog, timeout=60)
+        for line in genlog.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("WARNING:"):
+                print(line, flush=True)
         apilog = logdir / "backend.log"
         args = ["dotnet", str(API / "bin/Release/net10.0/Monitoring.Api.dll"),
                 "--urls", "http://127.0.0.1:5080"]

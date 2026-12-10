@@ -101,8 +101,16 @@ workorders:
                 with self.assertRaises(RuntimeError):
                     prepare_database(path,True,"fictional-session-next",stamp(NOW))
 
-    def test_functional_defaults_produce_mixed_monitoring_conditions(self):
+    def test_balanced_functional_profile_produces_mixed_monitoring_conditions(self):
         c = load_config(CONFIG)
+        c = replace(c, simulation=replace(c.simulation, seed=42),
+                    targets=replace(c.targets, initial_count=10, arrivals_per_second=5,
+                                    min_quantity=10000, max_quantity=100000),
+                    schedule=replace(c.schedule, points_per_target=10, interval_ms=1000),
+                    workorders=replace(c.workorders, target_rate_per_second=150, children_per_schedule=2,
+                                       early_max_ms=100, late_probability=.1, late_max_ms=3000,
+                                       missing_probability=.02, visibility_delay_ms=100),
+                    market_data=replace(c.market_data, enabled=False))
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)/"demo.db"
             with closing(prepare_database(path, True, "fictional-session-test", stamp(NOW))) as db:

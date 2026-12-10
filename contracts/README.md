@@ -17,3 +17,5 @@ AlertDto and the TypeScript Alert contract accept optional clearReason: null for
 
 ## Coordinated schedule-shortfall identifier
 The ruleId for schedule shortfall is now `schedule-shortfall` rather than `release`, so its alertId suffix also changes. Update backend and frontend together; reconnect to a fresh snapshot. Other DTO fields, thresholds and formula are unchanged. `expectedQuantity` is due planned quantity; `generatedQuantity` is observed gross WorkOrder quantity, not proof of release or fills.
+
+`dashboard.generationPending` is an additive generation-progress count (gross generated quantity below parent quantity, excluding known terminal orders). It is distinct from `active`, which requires authoritative parent lifecycle. Base UI displays Pending generation / Total Orders instead of unavailable active. Older payloads omit the new field and display —.
