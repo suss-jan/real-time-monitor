@@ -26,7 +26,7 @@ builder.Services.AddOptions<SqliteSourceOptions>().BindConfiguration("DataSource
             o.DatabasePath = Path.GetFullPath(o.DatabasePath, builder.Environment.ContentRootPath);
     })
     .Validate(o => !string.IsNullOrWhiteSpace(o.DatabasePath) &&
-        o.LookbackSourceSeconds >= 0 && o.CommandTimeoutSeconds > 0)
+        o.CommandTimeoutSeconds > 0)
     .ValidateOnStart();
 builder.Services.AddOptions<PublicationOptions>().BindConfiguration("Publication")
     .Validate(o => o.BufferCapacity > 0 && o.TimeoutMs > 0)
@@ -42,8 +42,7 @@ builder.Services.AddSingleton<IMonitoringQueries>(sp => sp.GetRequiredService<Al
 builder.Services.AddSingleton<ISourceReader>(sp =>
 {
     var options = sp.GetRequiredService<IOptions<SqliteSourceOptions>>().Value;
-    return new SqliteSource(options.DatabasePath, TimeSpan.FromSeconds(options.LookbackSourceSeconds),
-        options.CommandTimeoutSeconds);
+    return new SqliteSource(options.DatabasePath, options.CommandTimeoutSeconds);
 });
 builder.Services.AddSingleton<IUpdatePublisher, SignalRPublisher>();
 builder.Services.AddSingleton<MonitorTelemetry>();

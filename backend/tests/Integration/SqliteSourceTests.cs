@@ -8,7 +8,7 @@ namespace Monitoring.IntegrationTests;
 public sealed class SqliteSourceTests
 {
     [Fact]
-    public void ReadsLateRowsWithOverlapAndDoesNotRegressCursor()
+    public void PollsOnlyNewFactsIncludingEqualTimestampAndVeryLateChildren()
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".db");
         try
@@ -28,29 +28,45 @@ public sealed class SqliteSourceTests
                     '2030-01-02T10:00:04.000Z','2030-01-02T10:00:05.000Z');
                 """;
             command.ExecuteNonQuery();
-            using var source = new SqliteSource(path, TimeSpan.FromSeconds(10));
+            using var source = new SqliteSource(path);
             var first = source.Read(new(null, null, null, null));
+            Assert.True(first.FullRead);
+            Assert.Single(first.Batch.Targets);
+            Assert.Single(first.Batch.Schedules);
             Assert.Single(first.Batch.WorkOrders);
-            command.CommandText = """
-                INSERT INTO work_order VALUES ('DEMO-W1','DEMO-T','DEMO-S',250,20,'New',
-                    '2030-01-02T10:00:01.000Z','2030-01-02T10:00:07.000Z');
-                UPDATE source_clock SET as_of='2030-01-02T10:00:07.000Z';
-                """;
-            command.ExecuteNonQuery();
-            var second = source.Read(first.NextCursor);
-            Assert.Equal(2, second.Batch.WorkOrders.Count);
-            Assert.Equal(first.NextCursor.WorkOrderTime, second.NextCursor.WorkOrderTime);
-            Assert.Contains(second.Batch.WorkOrders, w => w.WorkOrderId == "DEMO-W1");
+            var idle = source.Read(first.NextCursor);
+            Assert.False(idle.FullRead);
+            Assert.Empty(idle.Batch.Targets);
+            Assert.Empty(idle.Batch.Schedules);
+            Assert.Empty(idle.Batch.WorkOrders);
+            Assert.Empty(idle.Batch.Metadata);
+            Assert.Empty(idle.Batch.Quotes);
 
-            // A record delayed beyond the overlap is recoverable by full reconciliation.
             command.CommandText = """
-                INSERT INTO work_order VALUES ('DEMO-W0','DEMO-T','DEMO-S',50,20,'New',
-                    '2030-01-02T09:59:00.000Z','2030-01-02T10:00:08.000Z');
-                UPDATE source_clock SET as_of='2030-01-02T10:00:08.000Z';
+                INSERT INTO target VALUES ('DEMO-T2','FICTION-B','HK','TWAP','Sell',1000,'2030-01-02T09:30:00.000Z');
+                INSERT INTO expected_schedule VALUES ('DEMO-S2','DEMO-T2','2030-01-02T10:00:00.000Z',1000);
+                INSERT INTO work_order VALUES ('DEMO-W1','DEMO-T','DEMO-S',250,20,'New',
+                    '2030-01-02T09:50:00.000Z','2030-01-02T10:00:05.000Z');
                 """;
             command.ExecuteNonQuery();
-            Assert.DoesNotContain(source.Read(second.NextCursor).Batch.WorkOrders, w => w.WorkOrderId == "DEMO-W0");
-            Assert.Contains(source.Read(second.NextCursor, reconcile: true).Batch.WorkOrders, w => w.WorkOrderId == "DEMO-W0");
+            // Equal source clock and equal visibility timestamp: no data may be skipped.
+            var second = source.Read(first.NextCursor);
+            Assert.Equal("DEMO-T2", Assert.Single(second.Batch.Targets).TargetId);
+            Assert.Equal("DEMO-S2", Assert.Single(second.Batch.Schedules).ScheduleId);
+            Assert.Equal("DEMO-W1", Assert.Single(second.Batch.WorkOrders).WorkOrderId);
+            Assert.Equal(first.NextCursor.WorkOrderTime, second.NextCursor.WorkOrderTime);
+            // The adapter must not consume a cursor until the application accepts it.
+            Assert.Equal(second.Batch.WorkOrders.ToArray(), source.Read(first.NextCursor).Batch.WorkOrders.ToArray());
+            Assert.Empty(source.Read(second.NextCursor).Batch.WorkOrders);
+            // Existing-ID corrections are recovered by deliberate reconciliation.
+            command.CommandText = "UPDATE work_order SET quantity=300 WHERE workorder_id='DEMO-W1'";
+            command.ExecuteNonQuery();
+            var corrected = source.Read(second.NextCursor, reconcile: true);
+            Assert.True(corrected.FullRead);
+            Assert.Equal(2, corrected.Batch.Targets.Count);
+            Assert.Equal(2, corrected.Batch.Schedules.Count);
+            Assert.Contains(corrected.Batch.WorkOrders, w => w.WorkOrderId == "DEMO-W1" && w.Quantity == 300);
+            Assert.Empty(source.Read(corrected.NextCursor).Batch.WorkOrders);
         }
         finally
         {

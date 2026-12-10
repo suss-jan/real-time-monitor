@@ -15,6 +15,8 @@ public sealed class MonitorTelemetry : IDisposable
     public Histogram<double> EnqueueDuration { get; }
     public Counter<long> PublicationLosses { get; }
     public Counter<long> SourceRows { get; }
+    public Counter<long> IncrementalRows { get; }
+    public Counter<long> FullReadRows { get; }
     public Counter<long> ChangedRows { get; }
     public Counter<long> Failures { get; }
     private long _lastSuccess;
@@ -26,6 +28,8 @@ public sealed class MonitorTelemetry : IDisposable
         EnqueueDuration = _meter.CreateHistogram<double>("monitor.publication.enqueue.duration", "ms");
         PublicationLosses = _meter.CreateCounter<long>("monitor.publication.failed.revisions");
         SourceRows = _meter.CreateCounter<long>("monitor.source.rows");
+        IncrementalRows = _meter.CreateCounter<long>("monitor.source.incremental.rows");
+        FullReadRows = _meter.CreateCounter<long>("monitor.source.full.rows");
         ChangedRows = _meter.CreateCounter<long>("monitor.changed.rows");
         Failures = _meter.CreateCounter<long>("monitor.failures");
         _meter.CreateObservableGauge("monitor.source.ready", () => IsReady ? 1 : 0);
