@@ -18,8 +18,9 @@ def prepare_database(path: Path, reset: bool, session: str, now: str) -> sqlite3
             raise FileExistsError(path)
         if not path.is_file() or path.stat().st_nlink != 1:
             raise RuntimeError("Unsafe database path")
+        # No WAL sidecars are present: inspect the closed file without creating any.
         try:
-            with closing(sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True)) as reader:
+            with closing(sqlite3.connect(path.absolute().as_uri() + "?mode=ro&immutable=1", uri=True)) as reader:
                 app_id = reader.execute("PRAGMA application_id").fetchone()[0]
                 tables = {r[0] for r in reader.execute("SELECT name FROM sqlite_master WHERE type='table'")}
                 clocks = reader.execute("SELECT session_id FROM source_clock").fetchall()

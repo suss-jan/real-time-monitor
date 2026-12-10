@@ -6,7 +6,7 @@ import sqlite3
 import tempfile
 import unittest
 from config import load_config
-from generator import Simulation, allocation
+from generator import Simulation, allocation, run
 from scheduler import stamp
 from storage import prepare_database
 
@@ -61,3 +61,42 @@ class LoadTests(unittest.TestCase):
                 pass
             with self.assertRaises(FileExistsError):
                 prepare_database(path,False,"fictional-session-next",stamp(NOW))
+
+    def test_same_yaml_run_twice_recreates_database(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory)/"config.yaml"
+            config.write_text("""database:
+  path: demo.db
+  reset_existing: true
+simulation:
+  duration_seconds: 1
+  batch_interval_ms: 100
+targets:
+  initial_count: 2
+  arrivals_per_second: 0
+schedule:
+  points_per_target: 2
+  interval_ms: 100
+workorders:
+  target_rate_per_second: 100
+  children_per_schedule: 2
+  early_max_ms: 0
+  late_probability: 0
+  missing_probability: 0
+  visibility_delay_ms: 0
+""")
+            sessions = []
+            for _ in range(2):
+                run(config)
+                with closing(sqlite3.connect(Path(directory)/"demo.db")) as db:
+                    sessions.append(db.execute("SELECT session_id FROM source_clock").fetchone()[0])
+                    self.assertEqual(db.execute("SELECT count(*) FROM target").fetchone()[0],2)
+                    self.assertEqual(db.execute("SELECT count(*) FROM work_order").fetchone()[0],8)
+            self.assertNotEqual(*sessions)
+
+    def test_open_writer_sidecars_prevent_reset(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/"demo.db"
+            with closing(prepare_database(path,True,"fictional-session-test",stamp(NOW))):
+                with self.assertRaises(RuntimeError):
+                    prepare_database(path,True,"fictional-session-next",stamp(NOW))
