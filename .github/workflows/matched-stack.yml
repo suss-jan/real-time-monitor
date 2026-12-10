@@ -2,7 +2,7 @@ name: Matched three-stack benchmark smoke
 on:
   push:
     branches: ['experiment/matched-stack-benchmark']
-    paths: ['experiments/matched-stack/**','frontend/benchmarks/matched/**','.github/workflows/matched-stack.yml']
+    paths: ['experiments/matched-stack/**','frontend/benchmarks/matched/**','frontend/package.json','.github/workflows/matched-stack.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +25,11 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python experiments/matched-stack/bootstrap.py --root benchmark-results/bootstrap-extraction
       - run: python -m compileall -q benchmark-results/bootstrap-extraction/experiments/matched-stack
+      - name: Verify standalone AG Grid sources and dependency versions
+        run: |
+          diff frontend/benchmarks/matched/main.jsx benchmark-results/bootstrap-extraction/frontend/benchmarks/matched/main.jsx
+          diff frontend/benchmarks/matched/index.html benchmark-results/bootstrap-extraction/frontend/benchmarks/matched/index.html
+          python -c 'import json; a=json.load(open("frontend/package.json"))["dependencies"]; b=json.load(open("benchmark-results/bootstrap-extraction/frontend/package.json"))["dependencies"]; assert all(a[k]==b[k] for k in ("ag-grid-react","ag-grid-community","react","react-dom","@microsoft/signalr"))'
       - run: python experiments/matched-stack/test_fixture.py
       - run: python experiments/matched-stack/test_report.py
       - run: bash experiments/matched-stack/build.sh

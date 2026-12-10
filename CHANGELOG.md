@@ -3,6 +3,12 @@
 Record user-visible and verification-relevant changes here. Each published manifest
 identifies the committed source tree; the manifest itself is excluded from its inventory.
 
+## 2026-12-11 — Matched AG Grid benchmark
+- Match the reference blotter's AG Grid version and 25 ms async transaction policy in all three benchmark stacks.
+- Validate actual visible cells before recording T4; keep previous HTML-table results separate.
+- Refresh the standalone bootstrap and verify embedded source equality in smoke CI.
+- No backend engine, transport or fixture changes.
+
 ## 2026-12-10 — Offline source verification
 - Add root manifest, read-only offline verifier and default launcher preflight.
 - Add explicit --skip-verify for intentional local source edits; strict verification

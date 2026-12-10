@@ -1,4 +1,7 @@
 import React,{useLayoutEffect,useState} from "react";
+import {AgGridReact} from "ag-grid-react";
+import "ag-grid-community/styles/ag-grid.css";
+import "ag-grid-community/styles/ag-theme-quartz.css";
 import {createRoot} from "react-dom/client";
 import {HubConnectionBuilder,HttpTransportType,LogLevel} from "@microsoft/signalr";
 
@@ -7,7 +10,7 @@ const backend=params.get("backend");
 const transport=params.get("transport");
 const now=()=>performance.timeOrigin+performance.now();
 const probe=window.probe={ready:false,error:null,events:[],renders:[],frames:[],gaps:0,duplicates:0,initialRevision:null,initialTick:null,signalrWireHookCount:0};
-let revision=null,rows=new Map(),pending=[],updateView=null,wireAt=0;
+let revision=null,rows=new Map(),pending=[],updateView=null,grid=null,wireAt=0;
 const encoder=new TextEncoder();
 let wireBytes=0;
 class TimedWebSocket extends WebSocket {
@@ -18,12 +21,19 @@ function receive(delta,at,size){
     if(delta.revision<=revision){probe.duplicates++;return;}
     if(delta.revision!==revision+1)probe.gaps++;
     revision=delta.revision;
-    for(const r of delta.rows)rows.set(r.id,r);
+    const add=[],update=[];
+    for(const r of delta.rows){
+        (rows.has(r.id)?update:add).push(r);
+        rows.set(r.id,r);
+    }
     probe.events.push({revision,tick:delta.tick,at,readAt:delta.readAt,readyAt:delta.readyAt,
         children:delta.children,alerts:delta.alerts,rows:delta.rows,wireBytes:size});
-    // Shared visible view: active alerts first, then stable ID, 30 visible rows.
-    const ordered=[...rows.values()].sort((a,b)=>Number(b.open)-Number(a.open)||a.id.localeCompare(b.id));
-    updateView({revision,tick:delta.tick,at,visible:ordered.slice(0,30),count:rows.size,open:ordered.filter(r=>r.open).length});
+    const view={revision,tick:delta.tick,at,count:rows.size,open:[...rows.values()].filter(r=>r.open).length};
+    // Same 25 ms async transaction policy as the reference order blotter.
+    // A batch can coalesce revisions; only the latest applied revision is eligible.
+    grid.applyTransactionAsync({add,update},()=>{
+        if(view.revision===revision)updateView(view);
+    });
 }
 async function connect(){
     try{
@@ -44,26 +54,72 @@ async function connect(){
         const snap=await response.json();
         revision=snap.revision;probe.initialRevision=revision;probe.initialTick=snap.tick;
         rows=new Map(snap.rows.map(r=>[r.id,r]));
+        grid.setGridOption("rowData",[...rows.values()]);
+        updateView({revision,tick:snap.tick,at:0,count:rows.size,open:[...rows.values()].filter(r=>r.open).length});
         for(const [d,at,size] of pending)receive(d,at,size);
         pending=[];
         probe.ready=true;
     }catch(e){probe.error=String(e);}
 }
+const columns=[
+    {field:"id",headerName:"Target",sort:"asc",sortIndex:1},
+    {field:"expected",headerName:"Expected"},
+    {field:"generated",headerName:"Generated"},
+    {field:"shortfall",headerName:"Shortfall (pp)",valueFormatter:p=>p.value?.toFixed(2)??"—"},
+    {field:"open",headerName:"Status",sort:"desc",sortIndex:0,valueFormatter:p=>p.value?"Open":"Normal"}
+];
+const defaults={flex:1,minWidth:90,sortable:true,resizable:true,filter:true};
+const getRowId=p=>p.data.id;
+const onGridReady=e=>{grid=e.api;connect();};
+
+// Verify real, currently visible cells, excluding the virtualization buffer.
+// A matching React header alone does not prove an AG Grid transaction rendered.
+function visibleRows(view){
+    if(grid.getDisplayedRowCount()!==view.count)return null;
+    const viewport=document.querySelector(".ag-body-viewport");
+    if(!viewport||viewport.clientHeight===0)return null;
+    const top=viewport.scrollTop;
+    const first=Math.floor(top/34);
+    const last=Math.min(view.count-1,Math.ceil((top+viewport.clientHeight)/34)-1);
+    const visible=[];
+    for(let i=first;i<=last;i++){
+        const data=grid.getDisplayedRowAtIndex(i)?.data;
+        const row=document.querySelector('.ag-center-cols-container .ag-row[row-index="'+i+'"]');
+        if(!data||!row||rows.get(data.id)!==data)return null;
+        const expected={id:data.id,expected:String(data.expected),generated:String(data.generated),
+            shortfall:data.shortfall?.toFixed(2)??"—",open:data.open?"Open":"Normal"};
+        for(const [field,value] of Object.entries(expected)){
+            if(row.querySelector('[col-id="'+field+'"]')?.textContent.trim()!==value)return null;
+        }
+        visible.push({id:data.id,open:data.open});
+    }
+    return visible;
+}
 function App(){
-    const [view,setView]=useState({revision:0,tick:0,at:0,visible:[],count:0,open:0});
-    useLayoutEffect(()=>{
-        updateView=setView;connect();
-    },[]);
+    const [view,setView]=useState({revision:0,tick:0,at:0,count:0,open:0});
+    useLayoutEffect(()=>{updateView=setView;},[]);
     useLayoutEffect(()=>{
         if(!view.at)return;
-        const marker=document.getElementById("revision");
-        if(marker.textContent!==String(view.revision)){probe.error="DOM revision mismatch";return;}
-        const committed=now();
-        probe.renders.push({revision:view.revision,tick:view.tick,at:view.at,committed,open:view.open,visible:view.visible.map(r=>({id:r.id,open:r.open}))});
-        requestAnimationFrame(()=>probe.frames.push({revision:view.revision,tick:view.tick,at:now()}));
+        let cancelled=false,attempts=0;
+        const check=()=>{
+            if(cancelled||view.revision!==revision)return;
+            const marker=document.getElementById("revision");
+            const visible=marker?.textContent===String(view.revision)?visibleRows(view):null;
+            if(visible===null){
+                if(++attempts<8)requestAnimationFrame(check);
+                else probe.error="AG Grid DOM did not match applied revision "+view.revision;
+                return;
+            }
+            const committed=now();
+            probe.renders.push({revision:view.revision,tick:view.tick,at:view.at,committed,open:view.open,visible});
+            requestAnimationFrame(()=>probe.frames.push({revision:view.revision,tick:view.tick,at:now()}));
+        };
+        check();
+        return ()=>{cancelled=true;};
     },[view]);
     return <><header>Revision <strong id="revision">{view.revision}</strong> · Targets {view.count} · Open alerts <strong>{view.open}</strong></header>
-        <table><thead><tr><th>Target</th><th>Expected</th><th>Generated</th><th>Shortfall (pp)</th><th>Status</th></tr></thead>
-        <tbody>{view.visible.map(r=><tr key={r.id}><td>{r.id}</td><td>{r.expected}</td><td>{r.generated}</td><td>{r.shortfall?.toFixed(2)??"—"}</td><td>{r.open?"Open":"Normal"}</td></tr>)}</tbody></table></>;
+        <div className="ag-theme-quartz grid-host"><AgGridReact columnDefs={columns} defaultColDef={defaults}
+            getRowId={getRowId} onGridReady={onGridReady} rowHeight={34} headerHeight={34}
+            animateRows={false} asyncTransactionWaitMillis={25}/></div></>;
 }
 createRoot(document.getElementById("root")).render(<App/>);
