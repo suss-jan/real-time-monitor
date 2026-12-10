@@ -1,0 +1,152 @@
+{
+  "requested_rate": 40,
+  "committed_in_window": 320,
+  "committed_per_second": 40,
+  "achieved_rate_ratio": 1,
+  "clients": [
+    {
+      "index": 0,
+      "received": 320,
+      "missing": 0,
+      "revision_gaps": 0,
+      "duplicate_revisions": 1,
+      "disconnected": false,
+      "messages": 80,
+      "reserialized_payload_bytes": 1156592,
+      "alert_updates": 470,
+      "receipt_latency_ms": {
+        "samples": 320,
+        "p50": 72,
+        "p95": 93,
+        "p99": 94,
+        "max": 94
+      }
+    },
+    {
+      "index": 1,
+      "received": 320,
+      "missing": 0,
+      "revision_gaps": 0,
+      "duplicate_revisions": 1,
+      "disconnected": false,
+      "messages": 80,
+      "reserialized_payload_bytes": 1156592,
+      "alert_updates": 470,
+      "receipt_latency_ms": {
+        "samples": 320,
+        "p50": 72,
+        "p95": 93,
+        "p99": 94,
+        "max": 94
+      }
+    }
+  ],
+  "correctness_pass": true,
+  "backend_metrics": {
+    "monitor.source.poll.duration": {
+      "samples": 80,
+      "p50": 0.297,
+      "p95": 0.398,
+      "p99": 0.463,
+      "max": 0.463
+    },
+    "monitor.source.rows": {
+      "sum": 584,
+      "samples": 80
+    },
+    "monitor.source.incremental.rows": {
+      "sum": 584,
+      "samples": 80
+    },
+    "monitor.state.apply.duration": {
+      "samples": 80,
+      "p50": 0.163,
+      "p95": 0.219,
+      "p99": 0.26,
+      "max": 0.26
+    },
+    "monitor.changed.rows": {
+      "sum": 494,
+      "samples": 80
+    },
+    "monitor.publication.enqueue.duration": {
+      "samples": 80,
+      "p50": 0.013,
+      "p95": 0.021,
+      "p99": 0.03,
+      "max": 0.03
+    },
+    "monitor.publication.duration": {
+      "samples": 80,
+      "p50": 0.159,
+      "p95": 0.226,
+      "p99": 0.302,
+      "max": 0.302
+    },
+    "monitor.source.ready": {
+      "samples": 8,
+      "p50": 1,
+      "p95": 1,
+      "p99": 1,
+      "max": 1
+    },
+    "monitor.publication.queue.depth": {
+      "samples": 8,
+      "p50": 0,
+      "p95": 0,
+      "p99": 0,
+      "max": 0
+    },
+    "benchmark.working_set.bytes": {
+      "samples": 8,
+      "p50": 121380864,
+      "p95": 126857216,
+      "p99": 126857216,
+      "max": 126857216
+    },
+    "benchmark.gc.allocated_total.bytes": {
+      "first": 6906560,
+      "last": 10970248,
+      "delta": 4063688,
+      "samples": 8
+    },
+    "benchmark.gc.gen0.total": {
+      "first": 2,
+      "last": 2,
+      "delta": 0,
+      "samples": 8
+    },
+    "benchmark.gc.gen1.total": {
+      "first": 1,
+      "last": 1,
+      "delta": 0,
+      "samples": 8
+    },
+    "benchmark.gc.gen2.total": {
+      "first": 0,
+      "last": 0,
+      "delta": 0,
+      "samples": 8
+    }
+  },
+  "source_rows_per_committed_workorder": 1.82,
+  "backend_failure_count": 0,
+  "failed_publication_revisions": 0,
+  "profile": {
+    "seconds": 8,
+    "warmup_seconds": 2,
+    "drain_seconds": 2,
+    "clients": 2,
+    "initial_targets": 30,
+    "target_arrivals_per_second": 3,
+    "workorders_per_second": 40,
+    "batch_ms": 100
+  },
+  "host": {
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "python": "3.12.16",
+    "dotnet": "11.0.100",
+    "node": "v22.23.5"
+  },
+  "commit": "3c848e028d8e7692cbb5f996e9c9d90e588031d7"
+}
