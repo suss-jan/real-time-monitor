@@ -23,3 +23,6 @@ The integration baseline is followed by a dedicated Algo Monitoring foundation r
 
 ## Pre-benchmark refinement
 Configuration ownership, current-clock incremental quantities, immutable snapshot reuse and bounded asynchronous publication are implemented before performance measurement. Preserve the previous baseline commit for comparison. Benchmark ingestion/query overlap, allocations, aggregation, publication queue saturation, slow consumers and browser latency next. Use only independent synthetic workloads. Do not add further optimizations without evidence.
+
+## Live-only frontend
+Remove the built-in browser simulator before measuring latency. All runtime observations and alert decisions come from the separate simulator and backend. Preserve historical prototypes and test fixtures. Next: controlled workload generator, baseline comparisons, publication and browser measurements. No performance results claimed yet.

@@ -10,7 +10,7 @@ dotnet test backend/ExecutionMonitoring.slnx
 dotnet run --project backend/src/Api -- --urls http://127.0.0.1:5080 --DataSource:Sqlite:DatabasePath "$(pwd)/demo.db"
 ```
 
-Use an absolute database path (PowerShell: `"$PWD/demo.db"`). The API connects with SQLite ReadOnly mode. The generator is the only writer. Browse http://127.0.0.1:5080/api/monitoring/snapshot, /health/ready, and the SignalR hub /hubs/monitoring. The JSON shape matches the TypeScript contract. Use integrated-testing for the complete application; mock mode remains available.
+Use an absolute database path (PowerShell: `"$PWD/demo.db"`). The API connects with SQLite ReadOnly mode. The generator is the only writer. Browse http://127.0.0.1:5080/api/monitoring/snapshot, /health/ready, and the SignalR hub /hubs/monitoring. The JSON shape matches the TypeScript contract. Use integrated-testing for the complete application; the frontend requires a valid backend snapshot.
 
 ## Scope
 - Four project layers: Domain, Application, Infrastructure, API. Infrastructure contains both outbound adapters (read-only SQLite and SignalR publication). The API hosts inbound HTTP and polling; the application owns narrow ports. See [architecture v0.4](../docs/architecture/v0.4.md).
