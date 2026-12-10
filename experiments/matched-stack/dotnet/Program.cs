@@ -1,0 +1,86 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Net.WebSockets;
+using System.Text.Json;
+using System.Threading.Channels;
+using Microsoft.AspNetCore.SignalR;
+
+var builder=WebApplication.CreateBuilder(args);
+builder.Logging.ClearProviders();
+builder.Services.AddCors(o=>o.AddDefaultPolicy(p=>p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddSignalR();
+var app=builder.Build();
+app.UseCors();app.UseWebSockets();
+var mode=Environment.GetEnvironmentVariable("TRANSPORT")??"ws";
+var source=new Source(Environment.GetEnvironmentVariable("SOURCE_DB")!);
+var engine=new Engine();
+var queue=Channel.CreateBounded<Delta>(new BoundedChannelOptions(64){SingleReader=true,SingleWriter=true});
+var sockets=new ConcurrentDictionary<Guid,WebSocket>();
+var metrics=new List<object>();
+int failures=0,depth=0;
+Snapshot snapshot=engine.Snapshot;
+var json=new JsonSerializerOptions(JsonSerializerDefaults.Web);
+double Epoch()=>DateTimeOffset.UtcNow.Ticks/10000.0-DateTimeOffset.UnixEpoch.Ticks/10000.0;
+app.MapGet("/health",()=>new{ready=Volatile.Read(ref snapshot).Revision>0});
+app.MapGet("/snapshot",()=>Volatile.Read(ref snapshot));
+app.MapHub<MonitorHub>("/hub");
+app.Map("/ws",async context=>{
+    if(!context.WebSockets.IsWebSocketRequest){context.Response.StatusCode=400;return;}
+    using var ws=await context.WebSockets.AcceptWebSocketAsync();
+    var id=Guid.NewGuid();sockets[id]=ws;
+    try{var buf=new byte[256];while(ws.State==WebSocketState.Open){
+        var msg=await ws.ReceiveAsync(buf,context.RequestAborted);
+        if(msg.MessageType==WebSocketMessageType.Close)break;
+    }}catch(OperationCanceledException){}catch(WebSocketException){}
+    finally{sockets.TryRemove(id,out _);}
+});
+var hub=app.Services.GetRequiredService<IHubContext<MonitorHub>>();
+var stop=app.Lifetime.ApplicationStopping;
+var ingest=Task.Run(async()=>{
+    long lastFull=0;
+    try{
+        while(!stop.IsCancellationRequested){
+            bool full=lastFull==0||Stopwatch.GetElapsedTime(lastFull).TotalSeconds>=30;
+            long start=Stopwatch.GetTimestamp();var batch=source.Read(full);
+            double readAt=Epoch(),query=Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            start=Stopwatch.GetTimestamp();var delta=engine.Apply(batch);
+            double apply=Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            delta=delta with{ReadAt=readAt,ReadyAt=Epoch()};
+            source.Offsets=batch.Offsets;
+            Volatile.Write(ref snapshot,engine.Snapshot);
+            if(full)lastFull=Stopwatch.GetTimestamp();
+            await queue.Writer.WriteAsync(delta,stop);
+            metrics.Add(new{tick=delta.Tick,revision=delta.Revision,query,apply,depth=queue.Reader.Count});
+            await Task.Delay(int.Parse(Environment.GetEnvironmentVariable("POLL_MS")??"100"),stop);
+        }
+    }catch(OperationCanceledException)when(stop.IsCancellationRequested){}
+    catch(Exception e){Interlocked.Increment(ref failures);Console.Error.WriteLine(e);app.Lifetime.StopApplication();}
+    finally{queue.Writer.TryComplete();}
+});
+var publish=Task.Run(async()=>{
+    try{
+        await foreach(var delta in queue.Reader.ReadAllAsync(stop)){
+            using var timeout=CancellationTokenSource.CreateLinkedTokenSource(stop);
+            timeout.CancelAfter(500);
+            try{
+                if(mode=="signalr")await hub.Clients.All.SendAsync("Delta",delta,timeout.Token);
+                else{
+                    byte[] bytes=JsonSerializer.SerializeToUtf8Bytes(delta,json);
+                    await Task.WhenAll(sockets.ToArray().Select(async entry=>{
+                        try{await entry.Value.SendAsync(bytes.AsMemory(),WebSocketMessageType.Text,true,timeout.Token);}
+                        catch(Exception)when(!stop.IsCancellationRequested){
+                            Interlocked.Increment(ref failures);sockets.TryRemove(entry.Key,out _);entry.Value.Abort();
+                        }
+                    }));
+                }
+            }catch(Exception)when(!stop.IsCancellationRequested){Interlocked.Increment(ref failures);}
+        }
+    }catch(OperationCanceledException)when(stop.IsCancellationRequested){}
+});
+try{await app.RunAsync();}
+finally{
+    await Task.WhenAll(ingest,publish);
+    File.WriteAllText(Environment.GetEnvironmentVariable("METRICS_PATH")!,JsonSerializer.Serialize(new{samples=metrics,failures},json));
+    source.Dispose();
+}
+public sealed class MonitorHub:Hub {}
