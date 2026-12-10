@@ -145,3 +145,7 @@ Documentation: [Microsoft GC fundamentals](https://learn.microsoft.com/en-us/dot
 Both are feasible for the tested slice. .NET has stronger observed state-processing headroom and compatibility with the existing frontend. Python has lower observed resource use and a smaller implementation footprint. Maintainability, operational compatibility, complete functionality and longer reliability tests remain decision gates. Do not select based only on RSS or one short trial.
 
 [Original raw result](results/python-dotnet-pilot-001.json) is unchanged. The figures and expanded labels are derived from that report, not new measurements.
+
+## Proposed second round
+
+[Matched backend performance evaluation — test plan](MATCHED_BACKEND_TEST_PLAN.md): equivalent minimal candidates, four stage timings, 20/30 client sessions, common frontend, burst and steady profiles. Not yet executed.
