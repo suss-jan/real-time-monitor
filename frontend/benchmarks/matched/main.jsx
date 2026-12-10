@@ -6,12 +6,12 @@ const params=new URLSearchParams(location.search);
 const backend=params.get("backend");
 const transport=params.get("transport");
 const now=()=>performance.timeOrigin+performance.now();
-const probe=window.probe={ready:false,error:null,events:[],renders:[],frames:[],gaps:0,duplicates:0,initialRevision:null,initialTick:null};
+const probe=window.probe={ready:false,error:null,events:[],renders:[],frames:[],gaps:0,duplicates:0,initialRevision:null,initialTick:null,signalrWireHookCount:0};
 let revision=null,rows=new Map(),pending=[],updateView=null,wireAt=0;
 const encoder=new TextEncoder();
 let wireBytes=0;
 class TimedWebSocket extends WebSocket {
-    constructor(...args){super(...args);this.addEventListener("message",e=>{wireAt=now();wireBytes=typeof e.data==="string"?encoder.encode(e.data).length:0;});}
+    constructor(...args){super(...args);this.addEventListener("message",e=>{wireAt=now();probe.signalrWireHookCount++;wireBytes=typeof e.data==="string"?encoder.encode(e.data).length:0;});}
 }
 function receive(delta,at,size){
     if(revision===null){pending.push([delta,at,size]);return;}
@@ -31,7 +31,7 @@ async function connect(){
             const c=new HubConnectionBuilder().withUrl(backend+"/hub",{
                 transport:HttpTransportType.WebSockets,skipNegotiation:true,WebSocket:TimedWebSocket
             }).configureLogging(LogLevel.Error).build();
-            c.on("Delta",d=>receive(d,wireAt||now(),wireBytes));c.onclose(e=>{probe.error=String(e||"Connection closed");});
+            c.on("Delta",d=>{if(!wireAt){probe.error="SignalR wire timestamp hook unavailable";return;}receive(d,wireAt,wireBytes);});c.onclose(e=>{probe.error=String(e||"Connection closed");});
             await c.start();
         }else{
             const ws=new WebSocket(backend.replace(/^http/,"ws")+"/ws");

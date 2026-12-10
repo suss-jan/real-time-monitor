@@ -20,6 +20,13 @@ UI=5188
 
 def now(): return time.time_ns()/1e6
 
+async def browser_clock_probe(page):
+    samples=[]
+    for _ in range(7):
+        a=now();b=await page.evaluate("performance.timeOrigin+performance.now()");c=now()
+        samples.append(dict(offset_ms=b-(a+c)/2,round_trip_ms=c-a,lower_ms=b-c,upper_ms=b-a))
+    return min(samples,key=lambda s:s["round_trip_ms"])
+
 def dist(values):
     s=sorted(values)
     if not s:return dict(n=0,p50=None,p95=None,p99=None,max=None,negative=0)
@@ -149,8 +156,9 @@ def oracle(fixture):
     return states,final,rows_at
 
 def compare_rows(actual,expected):
+    count=len(actual)
     actual={r["id"]:r for r in actual}
-    if set(actual)!=set(expected):return False
+    if count!=len(actual) or set(actual)!=set(expected):return False
     for k,r in actual.items():
         e=expected[k]
         if any(r[n]!=e[n] for n in ("qty","expected","generated","childCount","open")):return False
@@ -162,7 +170,7 @@ def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_sta
     ids=set();source=[];delivery=[];render=[];end=[];frames=[];alert_latency=[];alert_render=[];alert_observations={};errors=0
     current=states[c["initialTick"]].copy()
     previous_tick=c["initialTick"]
-    current_rows=rows_at[previous_tick].copy();row_errors=0;measured_bytes=0
+    current_rows=rows_at[previous_tick].copy();row_errors=0;measured_bytes=0;rendered_ids=set();received_child_ids=set()
     events={e["revision"]:e for e in c["events"]}
     for e in c["events"]:
         expected=states[e["tick"]]
@@ -176,18 +184,18 @@ def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_sta
         current_rows=expected_rows
         if window_start<=e["at"]<window_end:
             measured_bytes+=e.get("wireBytes",0)
-        if lo<e["tick"]<=hi and window_start<=e["readyAt"]<window_end:
+        if window_start<=e["readyAt"]<window_end:
             delivery.append(e["at"]-e["readyAt"])
-            # Last observable change before this poll, conditional on a net transition.
-            for p,state in actual & expected_changes:
-                wanted=state=="Open"
-                onset=e["tick"]
-                while onset>previous_tick+STEP and (p in states[onset-STEP])==wanted:
-                    onset-=STEP
-                if onset in clock_commits:
-                    t=clock_commits[onset]
-                    alert_latency.append(e["at"]-t)
-                    alert_observations[(e["revision"],p,wanted)]=t
+        # Alert cohort: source onset in measured phase, including receipt during drain.
+        for p,state in actual & expected_changes:
+            wanted=state=="Open"
+            onset=e["tick"]
+            while onset>previous_tick+STEP and (p in states[onset-STEP])==wanted:
+                onset-=STEP
+            if lo<onset<=hi and onset in clock_commits:
+                t=clock_commits[onset]
+                alert_latency.append(e["at"]-t)
+                alert_observations[(e["revision"],p,wanted)]=t
         previous_tick=e["tick"]
         for key in e["children"]:
             if key in commits and key not in ids:
@@ -196,17 +204,19 @@ def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_sta
     for r in c.get("renders",[]):
         e=events.get(r["revision"])
         if not e:continue
-        if lo<r["tick"]<=hi and window_start<=e["readyAt"]<window_end:
+        if window_start<=e["readyAt"]<window_end:
             render.append(r["committed"]-e["at"])
-            for visible in r.get("visible",[]):
-                key=(r["revision"],visible["id"],visible["open"])
-                if key in alert_observations:alert_render.append(r["committed"]-alert_observations[key])
-            for key in e["children"]:
-                if key in commits:end.append(r["committed"]-commits[key][1])
+        for visible in r.get("visible",[]):
+            key=(r["revision"],visible["id"],visible["open"])
+            if key in alert_observations:alert_render.append(r["committed"]-alert_observations[key])
+        for key in e["children"]:
+            if key in commits and key not in rendered_ids:
+                rendered_ids.add(key)
+                end.append(r["committed"]-commits[key][1])
     for fr in c.get("frames",[]):
         e=events.get(fr["revision"])
-        if e and lo<fr["tick"]<=hi and window_start<=e["readyAt"]<window_end:frames.append(fr["at"]-e["at"])
-    received=sum(lo<e["tick"]<=hi and window_start<=e["readyAt"]<window_end for e in c["events"])
+        if e and window_start<=e["readyAt"]<window_end:frames.append(fr["at"]-e["at"])
+    received=sum(window_start<=e["readyAt"]<window_end for e in c["events"])
     return dict(browser=is_browser,missing=len(commits)-len(ids),gaps=c["gaps"],duplicates=c["duplicates"],
                 error=c["error"],alert_transition_mismatch_batches=errors,intermediate_row_mismatch_batches=row_errors,
                 received_payload_bytes_measured=measured_bytes,
@@ -215,7 +225,9 @@ def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_sta
                 received_to_next_frame_opportunity_ms=dist(frames),
                 observed_alert_transition_to_receipt_ms=dist(alert_latency),
                 observed_alert_transition_to_visible_row_ms=dist(alert_render),
-                measured_delta_count=received,rendered_delta_count=len(render))
+                measured_delta_count=received,rendered_delta_count=len(render),
+                measured_children_correlated_to_render=len(rendered_ids),
+                measured_children_render_correlation_pct=100*len(rendered_ids)/len(commits) if is_browser and commits else None)
 
 async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,states,final,rows_at):
     folder.mkdir(parents=True,exist_ok=False)
@@ -228,7 +240,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
     else:
         cmd=["dotnet",str(HERE/"dotnet/bin/Release/net10.0/Matched.dll"),"--urls",f"http://127.0.0.1:{PORT}"]
         cwd=HERE/"dotnet"
-    light=[];pages=[];browser=None;proc=None;client_results=[];commits={};clock_commits={};rss=[];lags=[]
+    light=[];pages=[];browser=None;proc=None;client_results=[];commits={};clock_commits={};rss=[];lags=[];browser_clocks=[]
     lo=fixture["warm"]*1000;hi=(fixture["warm"]+fixture["measure"])*1000
     with closing(sqlite3.connect(dbfile)) as db,(folder/"backend.log").open("w") as log:
         db.execute("PRAGMA journal_mode=WAL");db.execute("PRAGMA synchronous=NORMAL")
@@ -250,6 +262,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                     await page.wait_for_function("window.probe && (window.probe.ready || window.probe.error)",timeout=15000)
                     if await page.evaluate("window.probe.error"):raise RuntimeError(await page.evaluate("window.probe.error"))
                     pages.append(page)
+                    browser_clocks.append(dict(before=await browser_clock_probe(page)))
             started=time.perf_counter();start_epoch=now();window_start=start_epoch+lo;window_end=start_epoch+hi;cpu0=cpu1=0
             warmed_rss=None
             for b in fixture["batches"][1:]:
@@ -273,7 +286,8 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
             await asyncio.sleep(1)
             correct_final=compare_rows(snap["rows"],final)
             for c in light:client_results.append(summarize(c.result(),commits,clock_commits,states,rows_at,lo,hi,False,window_start,window_end))
-            for page in pages:
+            for index,page in enumerate(pages):
+                browser_clocks[index]["after"]=await browser_clock_probe(page)
                 c=await page.evaluate("window.probe")
                 client_results.append(summarize(c,commits,clock_commits,states,rows_at,lo,hi,True,window_start,window_end))
         finally:
@@ -302,8 +316,10 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                 children_per_batch=dist([s["children"] for s in samples]),changed_rows_per_batch=dist([s["changedRows"] for s in samples]),
                 measured_poll_count=len(samples),full_poll_count=len(full),
                 measurement_start_epoch_ms=window_start,measurement_end_epoch_ms=window_end,
+                browser_clock_offset_probes=browser_clocks,
+                clock_note="Cross-process epoch timings are unadjusted; inspect browser clock offset bounds and negative samples.",
                 cache_rules_projection_ms=dist([s["apply"] for s in samples]),
-                peak_sampled_rss_mib=round(max(rss),2),startup_idle_rss_mib=round(idle_rss,2),warmup_end_rss_mib=round(warmed_rss,2),
+                peak_sampled_rss_mib=round(max(rss),2),startup_preclient_rss_mib=round(idle_rss,2),warmup_end_rss_mib=round(warmed_rss,2),
                 cpu_percent_one_core=round(100*(cpu1-cpu0)/fixture["measure"],2),
                 max_sampled_queue=max((s["depth"] for s in samples),default=None),
                 writer_lag_ms=dist(lags),backend_failures=raw["failures"],client_results=client_results)

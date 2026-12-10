@@ -51,3 +51,15 @@ All three stacks are compared sequentially and trial order rotates by repetition
 - Recovery/source failure, full UI, exact payload byte comparison, long soak, separate host clock calibration and production source adapters are not yet covered. Do not equate a smoke test with the full matrix.
 
 See `docs/performance/MATCHED_STACK_PROTOCOL.md` for the test matrix and diagrams.
+
+## Measurement audit (revision 2)
+
+Before a full run, build Release and execute the exact-batch parity suite:
+
+```bash
+python experiments/matched-stack/parity.py --output benchmark-results/matched-parity-local
+```
+
+This compares every changed row, every snapshot, alert transition and newly observed child ID for three seeded fixtures and an explicit duplicate/correction/orphan fixture against an independent brute-force reference. Both engines receive the same pre-mapped batches; the Apply-only timer excludes input parsing, SQLite, transport and report serialization. Three warm-up replays precede one timed replay. This is a quick algorithm pilot, not a formal microbenchmark with confidence intervals.
+
+Live measurement uses scheduled wall-clock window bounds, not just source ticks. Backend poll samples include elapsed start time, source clock, source fact counts, changed row counts, full-read flag and queue sample. Source/DOM latency uses the measured child cohort (including late receipt in drain); publication/render stages use deltas ready in the measurement window. Alert latency uses the source-onset cohort. Browser receipt uses a raw WebSocket event timestamp including for SignalR, with a mandatory hook. Browser clock probes before/after report round-trip bounds, not a correction or proof of perfect clock alignment. Byte counts are application text payload sizes (SignalR envelope included), not TCP/WS frame headers or compression. Browser frame aggregation may affect byte counts; compare the lightweight-client protocol counts for transport. Startup pre-client RSS and loaded warm-up-end RSS are distinct; neither is a warmed idle heap profile. The runner checks intermediate changed rows at every observed source tick per client, in addition to final state and net alert transitions. Render timing describes a correlated revision, not a guarantee every row is visible or every revision is rendered. See the [measurement specification](../../docs/performance/MEASUREMENT_SPECIFICATION.md).
