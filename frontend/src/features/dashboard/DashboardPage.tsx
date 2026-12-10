@@ -27,8 +27,8 @@ export function DashboardPage({ onOpen }: { onOpen: (id: string) => void }) {
     ['Open alerts', num(dashboard.openAlerts)], ['On-track rate', pct(dashboard.onTrackPct)],
   ];
   return <>
-    <div className="between page-title"><h2>Order coverage overview</h2><small>Current simulated session · all markets</small></div>
-    <p className="muted coverage">{coverage === 'base' ? 'Three-table mode · generated quantity is a release proxy · unavailable fields shown as —' : 'Enriched fictional feeds · mock reference and market prices'}</p>
+    <div className="between page-title"><h2>Order coverage overview</h2><small>Current source session · all markets</small></div>
+    <p className="muted coverage">{coverage === 'base' ? 'Base source coverage · generated quantity is a release proxy · unavailable fields shown as —' : 'Enriched source coverage · reference and market prices supplied by backend'}</p>
     <div className="kpis">{cards.map(([label, value], i) => <section key={label} className={'metric metric-' + i}>
       <strong>{value}</strong><small>{label}</small>
     </section>)}</div>
