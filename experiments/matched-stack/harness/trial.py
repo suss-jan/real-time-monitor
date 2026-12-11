@@ -109,7 +109,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                 if tick==lo:
                     c=monitor.cpu_times();cpu0=c.user+c.system;cpu_started=time.perf_counter()
                     warmed_rss=monitor.memory_info().rss/2**20;rss.append(warmed_rss)
-                if lo<tick<=hi and (tick==lo+STEP or (tick-lo)%5000==0) and not any(not t.done() for t in clock_tasks):
+                if tick<=hi and (tick==STEP or tick==lo+STEP or tick%5000==0) and not any(not t.done() for t in clock_tasks):
                     clock_tasks.append(asyncio.create_task(sample_during(pages,browser_clocks,tick)))
                 if tick==hi:
                     c=monitor.cpu_times();cpu1=c.user+c.system;cpu_elapsed=time.perf_counter()-cpu_started
@@ -127,12 +127,13 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
             await asyncio.sleep(1)
             correct_final=compare_rows(snap["rows"],final)
             # End probes must bracket the measured/drained events, not the potentially long offline validation.
+            await sample_during(pages,browser_clocks,last)
+            browser_results=await asyncio.gather(*(page.evaluate("window.probe") for page in pages))
             after_probes=await asyncio.gather(*(browser_clock_probe(page) for page in pages))
             host_samples.append(host_clock_sample())
             for index,probe in enumerate(after_probes):browser_clocks[index]["after"]=probe
             for c in light:client_results.append(summarize(c.result(),commits,clock_commits,states,rows_at,lo,hi,False,window_start,window_end,raw_client_samples if export_raw else None,opening_ids))
-            for index,page in enumerate(pages):
-                c=await page.evaluate("window.probe")
+            for index,c in enumerate(browser_results):
                 calibration=BrowserCalibration(browser_clocks[index])
                 browser_result=summarize(c,commits,clock_commits,states,rows_at,lo,hi,True,window_start,window_end,raw_client_samples if export_raw else None,opening_ids,calibration)
                 browser_result["last_grid_mismatch"]=c.get("lastGridMismatch")
@@ -172,7 +173,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
     failure_events=classify_failure_phases(raw["failure_events"],start_epoch,window_start,window_end,replay_end,teardown_at)
     unexpected=sum(not e["expected"] for e in failure_events)
     clock=clock_quality(browser_clocks,host_clock_quality(host_samples))
-    if any(c.get('uncalibrated_browser_events',0) for c in client_results):clock['status']='insufficient_coverage'
+    if clock['status']=='calibrated' and any(c.get('uncalibrated_browser_events',0) for c in client_results):clock['status']='insufficient_coverage'
     samples=[x for x in raw["samples"] if window_start<=x["startedAt"]<window_end]
     incremental=[x for x in samples if not x["full"]]
     full=[x for x in samples if x["full"]]

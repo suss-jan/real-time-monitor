@@ -47,7 +47,8 @@ def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_sta
             expected_changed={k:r for k,r in expected_rows.items() if r!=current_rows.get(k)}
             current_rows=expected_rows
         row_errors+=int(not compare_rows(e["rows"],expected_changed))
-        received_at=host_time(e["at"]) if window_start<=e["readyAt"]<window_end or lo<e["tick"]<=hi and (e["children"] or e["alerts"]) else (e["at"] if not is_browser else None)
+        relevant=window_start<=e["readyAt"]<window_end or lo<e["tick"]<=hi and (e["children"] or e["alerts"])
+        received_at=host_time(e["at"]) if relevant else (calibration.to_host(e["at"]) if is_browser and calibration is not None else e["at"])
         if received_at is not None and window_start<=received_at<window_end:
             measured_bytes+=e.get("wireBytes",0)
         if received_at is not None and window_start<=e["readyAt"]<window_end:
@@ -82,7 +83,8 @@ def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_sta
         if window_start<=e["readyAt"]<window_end:
             render.append(r["committed"]-e["at"])
             add("t4",e["readyAt"]-window_start,render[-1])
-        committed_at=host_time(r["committed"]) if window_start<=e["readyAt"]<window_end or lo<e["tick"]<=hi and (e["children"] or e["alerts"]) else (r["committed"] if not is_browser else None)
+        relevant=window_start<=e["readyAt"]<window_end or lo<e["tick"]<=hi and (e["children"] or e["alerts"])
+        committed_at=host_time(r["committed"]) if relevant else None
         for visible in r.get("visible",[]):
             key=(r["revision"],visible["id"],visible["open"])
             if committed_at is not None and key in alert_observations:alert_render.append(committed_at-alert_observations[key])

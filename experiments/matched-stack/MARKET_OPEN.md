@@ -26,3 +26,6 @@ From the extracted root:
 uv run --locked python experiments/matched-stack/run.py --config experiments/matched-stack/market_open.toml
 ```
 Or use the standalone bootstrap with `--run market-open --install` for initial setup. For a quick scaled integration check, `--run market-open-smoke` (1,000 opening work orders, six seconds measured) is not a performance substitute for the full profile. Open the generated report.html. Existing peak and full matrix presets remain unchanged. Run on the same idle, approved machine; no actual order data.
+
+## Clock handling
+Browser-to-host offset is calibrated locally by round-trip probes before/during/after replay (every five seconds, including warmup). Interpolate only within accepted brackets; reject RTT above 5 ms, gaps above 15 s and abrupt shifts outside local allowance (1 ms + 200 ppm). Host wall-clock steps are diagnosed separately against a monotonic timer. Browser cross-clock charts require usable calibration; T1 does not depend on browser offset. Same-browser T4 duration is not offset-corrected. Host jumps invalidate epoch-window comparisons; no negative latency clamping. These estimates are not guarantees of sub-millisecond precision. Rerun old reports under the new measurement revision.

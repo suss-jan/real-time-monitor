@@ -32,6 +32,19 @@ class ClockFailureTests(unittest.TestCase):
         self.assertEqual(host_clock_quality([point(0,1000),point(100,1130)])["status"],"unstable")
         self.assertEqual(host_clock_quality([point(0,1000)])["status"],"unavailable")
 
+    def test_calibrated_latency_keeps_t4_unchanged(self):
+        from harness.metrics import summarize
+        clock=dict(before=probe(50,t=1000),during=[dict(tick=100,probe=probe(50,t=2000))],after=probe(50,t=3000))
+        c=dict(initialTick=0,gaps=0,duplicates=0,error=None,events=[dict(
+            revision=1,tick=100,at=1555,readAt=1502,readyAt=1504,children=["x"],alerts=[],rows=[])],
+            renders=[dict(revision=1,committed=1580,visible=[])])
+        r=summarize(c,{"x":(1499,1500,1500)},{100:1500},{0:set(),100:set()},{0:{},100:{}},
+                    0,1000,True,1400,2400,calibration=BrowserCalibration(clock))
+        self.assertEqual(r["source_commit_to_mapped_ms"]["p50"],2)
+        self.assertEqual(r["delta_ready_to_received_ms"]["p50"],1)
+        self.assertEqual(r["received_to_visible_dom_ms"]["p50"],25)
+        self.assertEqual(r["source_commit_to_visible_dom_ms"]["p50"],30)
+
     def test_probe_exception_is_missing(self):
         page=AsyncMock();page.evaluate.side_effect=RuntimeError("synthetic lost probe")
         self.assertIsNone(asyncio.run(browser_clock_probe(page)))
