@@ -55,7 +55,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                     page=await context.new_page()
                     url=f"http://127.0.0.1:{UI}/?backend=http://127.0.0.1:{PORT}&transport="+env["TRANSPORT"]
                     await page.goto(url)
-                    await page.wait_for_function("window.probe && (window.probe.ready || window.probe.error)",timeout=15000)
+                    await page.wait_for_function("window.probe && (window.probe.ready || window.probe.error)",timeout=15000,polling=100)
                     if await page.evaluate("window.probe.error"):raise RuntimeError(await page.evaluate("window.probe.error"))
                     pages.append(page)
                     browser_clocks.append(dict(before=await browser_clock_probe(page),during=[]))
