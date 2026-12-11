@@ -31,6 +31,11 @@ jobs:
           python experiments/matched-stack/bootstrap.py --root benchmark-results/bootstrap-smoke
           cp uv.lock benchmark-results/bootstrap-smoke/uv.lock
           python experiments/matched-stack/bootstrap.py --root benchmark-results/bootstrap-smoke --reuse --run smoke --install
+      - name: Scaled market-open integration check (not a long benchmark)
+        working-directory: benchmark-results/bootstrap-smoke
+        run: |
+          uv run --locked python experiments/matched-stack/run.py --config experiments/matched-stack/market_open_smoke.toml --output benchmark-results/market-open-smoke
+          uv run --locked python experiments/matched-stack/check_report.py benchmark-results/market-open-smoke/report.html
       - name: Verify every embedded source matches repository
         if: always()
         run: |

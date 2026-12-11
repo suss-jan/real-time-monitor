@@ -32,6 +32,33 @@ class MarketOpenTests(unittest.TestCase):
             self.assertEqual(sparse.changed_between(before,tick),
                              {k:r for k,r in full[tick].items() if full[before].get(k)!=r})
 
+    def test_opening_metrics_and_minute_cohorts(self):
+        f=make_fixture("market_open",42,3,2,0,0,opening_burst_orders=20,rate_profile=[0,0])
+        states,final,rows=sparse_oracle(f)
+        commits={};events=[];clock_commits={}
+        previous=0;revision=0;window_start=3000
+        for b in f["batches"][1:]:
+            tick=b["tick"];revision+=1;clock_commits[tick]=tick
+            children=[r[0] for r in b["child"]]
+            if tick>3000: commits.update((k,(tick,tick,tick)) for k in children)
+            events.append(dict(revision=revision,tick=tick,at=tick+4,readAt=tick+2,
+                readyAt=tick+3,rows=list(rows.changed_between(previous,tick).values()),
+                alerts=[dict(id=k,state="Open") for k in states[tick]-states[previous]]+
+                       [dict(id=k,state="Cleared") for k in states[previous]-states[tick]],
+                children=children,wireBytes=1))
+            previous=tick
+        c=dict(initialTick=0,events=events,gaps=0,duplicates=0,error=None)
+        result=summarize(c,commits,clock_commits,states,rows,3000,5000,False,3000,5000,opening_ids=set(f["opening_ids"]))
+        self.assertEqual(result["missing"],0)
+        self.assertEqual(result["intermediate_row_mismatch_batches"],0)
+        self.assertEqual(result["alert_transition_mismatch_batches"],0)
+        self.assertEqual(result["opening"]["mapped_complete_ms"],1002)
+        self.assertEqual(result["opening"]["received_complete_ms"],1004)
+        m=market_summary(f,[result],[],[],commits,window_start)
+        self.assertEqual(m["opening"]["committed"],20)
+        self.assertEqual(m["minutes"][0]["offered"],20)
+        self.assertEqual(m["minutes"][0]["t1_p95"],2)
+
     def test_client_evidence_does_not_hide_mismatches(self):
         shared={};a=Client("python-ws",shared);b=Client("python-ws",shared);c=Client("python-ws",shared)
         for client in (a,b,c):client.rev=0

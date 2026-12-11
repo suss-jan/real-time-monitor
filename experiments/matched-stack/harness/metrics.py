@@ -137,6 +137,7 @@ def market_summary(fixture, clients, samples, resource_samples, commits, window_
         resources=[s for s in resource_samples if start < s["elapsed_s"] <= end]
         offered=sum(len(b["child"]) for b in fixture["batches"] if lo+start*1000 < b["tick"] <= lo+end*1000)
         row=dict(elapsed_s=end,offered=offered,offered_per_minute=offered*60/(end-start),
+                 committed=sum(start*1000 < v[1]-window_start <= end*1000 for v in commits.values()),
                  t2_p95=dist([s["apply"] for s in polls])["p95"],
                  query_p95=dist([s["query"] for s in polls])["p95"],
                  queue_max=max((s["depth"] for s in polls),default=None),

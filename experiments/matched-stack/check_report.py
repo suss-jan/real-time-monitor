@@ -12,7 +12,12 @@ async def main(path):
         assert await page.locator("#rows tr").count()==3
         assert await page.locator("#charts .chart").count()>=10
         assert "complete matched" in await page.locator("#coverage").inner_text()
-        assert await page.locator("#parityRows tr").count()==4
+        if await page.locator("#profile").input_value()=="market_open":
+            assert await page.locator("#openingRows tr").count()==3
+            assert await page.locator("#marketCharts .chart").count()==10
+            assert "1,000" in await page.locator("#marketDescription").inner_text()
+        else:
+            assert await page.locator("#parityRows tr").count()==4
         assert await page.locator("#clockWarning").count()==1
         await page.locator("#percentile").select_option("p99")
         assert "T2 P99" in (await page.locator("#head").inner_text()).upper()
