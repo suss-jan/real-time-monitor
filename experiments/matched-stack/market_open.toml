@@ -1,0 +1,25 @@
+# One 30-minute measured replay per stack (three trials total).
+[workload]
+profiles = ["market_open"]
+seed = 42
+repetitions = 1
+exception_rate = 0.1
+opening_burst_orders = 10000
+opening_burst_ms = 1000
+# Equal time knots: 09:00, 09:05, ..., 09:30; linear interpolation.
+rate_profile = [5000, 3000, 1000, 2000, 4000, 2000, 5000]
+
+[execution]
+warmup_seconds = 20
+measurement_seconds = 1800
+recovery_seconds = 0
+poll_interval_ms = 100
+
+[clients]
+sessions = [30]
+browsers = 1
+
+[output]
+# Preserve backend samples and minute/client summaries; omit duplicated raw client arrays.
+raw_samples = false
+live_monitor = false

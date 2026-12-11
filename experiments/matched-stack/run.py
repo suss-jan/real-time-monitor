@@ -12,10 +12,10 @@ from pathlib import Path
 from importlib.metadata import version
 from playwright.async_api import async_playwright
 from report import atomic_json, write_report
-from harness.constants import HERE, ROOT, STACKS, RATES, UI, STEP
+from harness.constants import HERE, ROOT, STACKS, RATES, UI, STEP, MARKET_OPEN
 from harness.config import parse_args
-from harness.workload import make_fixture
-from harness.validation import oracle
+from harness.workload import make_fixture, measured_count
+from harness.validation import oracle, sparse_oracle
 from harness.trial import trial
 # Compatibility exports for the existing parity and unit tests.
 from harness.metrics import dist
@@ -43,7 +43,7 @@ async def main(args):
     print(f"Benchmark results: {out}", flush=True)
     server=http.server.ThreadingHTTPServer(("127.0.0.1",UI),functools.partial(Quiet,directory=str(HERE/"ui-dist")))
     threading.Thread(target=server.serve_forever,daemon=True).start()
-    summary=dict(method="matched three-stack replay",ui_revision="ag-grid-32.3.3-async25",measurement_revision="phase-clock-v3",commit=source_revision(),python=sys.version,dotnet=subprocess.check_output(["dotnet","--version"],text=True).strip(),
+    summary=dict(method="matched three-stack replay",ui_revision="ag-grid-32.3.3-async25",measurement_revision="phase-clock-v4-market-open",commit=source_revision(),python=sys.version,dotnet=subprocess.check_output(["dotnet","--version"],text=True).strip(),
                  platform=sys.platform,logical_cpus=os.cpu_count(),total_trials=len(args.profiles)*len(args.sessions)*args.repetitions*len(STACKS),results=[])
     # Record resolved dependency versions and the exact local lock, outside measured work.
     summary["python_packages"] = {name: version(name) for name in
@@ -63,12 +63,14 @@ async def main(args):
                     for rep in range(args.repetitions):
                         seed=args.seed+rep
                         fixture=make_fixture(profile,seed,args.warmup,args.seconds,
-                            args.recovery if profile=="burst" else 0,args.exception_rate)
+                            args.recovery if profile=="burst" else 0,args.exception_rate,
+                            opening_burst_orders=args.opening_burst_orders, opening_burst_ms=args.opening_burst_ms,
+                            rate_profile=args.rate_profile)
                         content=json.dumps(fixture,sort_keys=True,separators=(",",":")).encode()
                         fingerprint=hashlib.sha256(content).hexdigest()
                         case=out/f"{profile}-{sessions}-r{rep+1}";case.mkdir()
                         (case/"fixture.json").write_bytes(content)
-                        states,final,rows_at=oracle(fixture)
+                        states,final,rows_at=(sparse_oracle(fixture) if profile==MARKET_OPEN else oracle(fixture))
                         order=STACKS[rep%3:]+STACKS[:rep%3]
                         for stack in order:
                             print(f"Trial {len(summary['results'])+1}/{summary['total_trials']}: {profile}, {sessions} sessions, {stack}", flush=True)
@@ -79,7 +81,7 @@ async def main(args):
                             except BaseException as exc:
                                 result=dict(stack=stack,profile=profile,seed=seed,fixture_sha256=fingerprint,
                                     sessions=sessions,browsers=args.browsers,poll_ms=args.poll_ms,
-                                    measured_seconds=args.seconds,offered_per_minute=RATES[profile],
+                                    measured_seconds=args.seconds,offered_per_minute=measured_count(fixture)*60/args.seconds, expected_count=measured_count(fixture),
                                     correct=False,status="incomplete",error_type=type(exc).__name__)
                                 retain_incomplete(case/stack,summary,out,result)
                                 raise

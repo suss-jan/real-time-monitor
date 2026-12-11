@@ -1,0 +1,20 @@
+# Short scaled integration check, not a 30-minute performance result.
+[workload]
+profiles = ["market_open"]
+seed = 42
+repetitions = 1
+exception_rate = 0.1
+opening_burst_orders = 1000
+opening_burst_ms = 1000
+rate_profile = [5000, 3000, 1000, 2000, 4000, 2000, 5000]
+[execution]
+warmup_seconds = 3
+measurement_seconds = 6
+recovery_seconds = 0
+poll_interval_ms = 100
+[clients]
+sessions = [30]
+browsers = 1
+[output]
+raw_samples = false
+live_monitor = false

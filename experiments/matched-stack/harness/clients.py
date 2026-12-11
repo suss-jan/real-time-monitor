@@ -9,7 +9,8 @@ from .constants import PORT
 class Client:
     """Track revisions, receipt times, payload bytes and correctness evidence per session."""
     # Initialize per-client counters and the pre-snapshot delta buffer.
-    def __init__(self,stack):
+    def __init__(self,stack,shared_evidence=None):
+        self.shared_evidence=shared_evidence
         self.stack=stack;self.events=[];self.pending=[];self.rev=None;self.gaps=0;self.duplicates=0;self.error=None;self.wire_bytes=0
     # Record each new revision once; count gaps and duplicates.
     def accept(self,d,at,wire_bytes=0):
@@ -17,8 +18,13 @@ class Client:
         if d["revision"]<=self.rev:self.duplicates+=1;return
         if d["revision"]!=self.rev+1:self.gaps+=1
         self.rev=d["revision"]
+        evidence=(d["children"],d["alerts"],d["rows"])
+        if self.shared_evidence is not None:
+            # Reuse only equal decoded evidence across sessions; retain all discrepant payloads.
+            canonical=self.shared_evidence.setdefault(self.rev,evidence)
+            if evidence==canonical:evidence=canonical
         self.events.append(dict(revision=self.rev,tick=d["tick"],at=at,readAt=d["readAt"],readyAt=d["readyAt"],
-                                children=d["children"],alerts=d["alerts"],rows=d["rows"],wireBytes=wire_bytes))
+                                children=evidence[0],alerts=evidence[1],rows=evidence[2],wireBytes=wire_bytes))
     # Decode native WebSocket or SignalR JSON frames without changing the wire timestamp.
     def frames(self,raw,at):
         self.wire_bytes+=len(raw.encode('utf-8'))
