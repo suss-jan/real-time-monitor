@@ -2,6 +2,8 @@
 
 Use only in an approved environment. This script embeds the complete synthetic benchmark slice, not the reference application. It needs no Git checkout or network access to materialize source files. It does not circumvent network or software-installation controls. Package installation and .NET restore require permitted dependencies or caches.
 
+For the 30-minute market-open replay, use `python bootstrap.py --root matched-market-open --run market-open --install` (new root on first setup; three sequential 30-minute trials). `--run market-open-smoke` is a short integration check.
+
 Save bootstrap.py as a local Python file. Use Python 3.11 or newer, uv, .NET 10 SDK and Node 22.12+.
 
 ```bash

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Standalone synthetic benchmark bundle. No Git checkout required.
-Default action only creates files. --run smoke/full explicitly executes tests.
+Default action only creates files. --run smoke/full/market-open explicitly executes tests.
 --install explicitly allows package installation using approved configured registries.
 """
 from pathlib import Path
@@ -37,7 +37,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--root",type=Path,default=Path("matched-stack-local"))
     p.add_argument("--reuse",action="store_true",help="reuse only if existing embedded sources match")
-    p.add_argument("--run",choices=["create","smoke","full"],default="create")
+    p.add_argument("--run",choices=["create","smoke","full","market-open","market-open-smoke"],default="create")
     p.add_argument("--install",action="store_true",help="install packages using configured registries")
     p.add_argument("--monitor",action="store_true",help="optional live diagnostics; off by default")
     args=p.parse_args()
@@ -87,7 +87,8 @@ def main():
     parity=root/"benchmark-results"/("parity-"+stamp)
     call([python,work/"parity.py","--output",parity],root,env)
     results=root/"benchmark-results"/(args.run+"-"+stamp)
-    preset = work / ("smoke.toml" if args.run == "smoke" else "benchmark.toml")
+    preset = work / {"smoke":"smoke.toml", "full":"benchmark.toml",
+                     "market-open":"market_open.toml", "market-open-smoke":"market_open_smoke.toml"}[args.run]
     command = [python, work / "run.py", "--config", preset,
                "--parity-report", parity / "parity-report.json", "--output", results]
     if args.monitor:command.append("--monitor")
