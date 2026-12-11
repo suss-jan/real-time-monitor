@@ -44,7 +44,8 @@ def main():
     root=materialize(args.root,args.reuse)
     print(f"Created {root}\nEmbedded source revision: {SOURCE_REVISION}",flush=True)
     if args.run=="create":return
-    if not (3,11) <= sys.version_info[:2] < (3,13):raise SystemExit("Python 3.11–3.12 required for this benchmark.")
+    if sys.version_info < (3, 11):
+        raise SystemExit("Python 3.11 or newer required (built-in tomllib).")
     uv = shutil.which("uv")
     dotnet=shutil.which("dotnet");node=shutil.which("node")
     npm=shutil.which("npm.cmd" if os.name=="nt" else "npm")

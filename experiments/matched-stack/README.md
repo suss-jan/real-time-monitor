@@ -6,7 +6,7 @@ Three stacks: Python/FastAPI native WebSocket; .NET minimal host native WebSocke
 
 ## Local execution (macOS / Linux)
 
-Prerequisites: .NET 10 SDK, Node 22.12+, Python 3.11–3.12, uv, Git, permission to install dependencies, sufficient free RAM/disk. On a Mac, use native ARM64 runtimes consistently; keep power/thermal conditions stable, close heavy applications, and compare only runs on the same machine. Windows graceful shutdown/metrics export not yet verified. Use an approved environment and do not import actual source data.
+Prerequisites: .NET 10 SDK, Node 22.12+, Python 3.11 or newer, uv, Git, permission to install dependencies, sufficient free RAM/disk. On a Mac, use native ARM64 runtimes consistently; keep power/thermal conditions stable, close heavy applications, and compare only runs on the same machine. Windows graceful shutdown/metrics export not yet verified. Use an approved environment and do not import actual source data.
 
 From a local checkout of this branch:
 
