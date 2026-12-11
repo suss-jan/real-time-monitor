@@ -2,7 +2,7 @@ name: Matched three-stack benchmark smoke
 on:
   push:
     branches: ['experiment/matched-stack-benchmark']
-    paths: ['experiments/matched-stack/**','frontend/benchmarks/matched/**','frontend/package*.json','.github/workflows/matched-stack.yml']
+    paths: ['experiments/matched-stack/**','frontend/benchmarks/matched/**','frontend/package*.json','pyproject.toml','uv.lock','.github/workflows/matched-stack.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,12 +21,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Prepare Chromium system libraries
+      - uses: astral-sh/setup-uv@v6
+      - name: Resolve Python dependencies and prepare Chromium system libraries
         run: |
-          python -m pip install playwright==1.50.0
-          python -m playwright install-deps chromium
+          uv sync --python "$(command -v python)"
+          uv run --locked python -m playwright install-deps chromium
       - name: Run single-file extracted bundle (focused tests, parity, one smoke)
-        run: python experiments/matched-stack/bootstrap.py --root benchmark-results/bootstrap-smoke --run smoke --install
+        run: |
+          python experiments/matched-stack/bootstrap.py --root benchmark-results/bootstrap-smoke
+          cp uv.lock benchmark-results/bootstrap-smoke/uv.lock
+          python experiments/matched-stack/bootstrap.py --root benchmark-results/bootstrap-smoke --reuse --run smoke --install
       - name: Verify every embedded source matches repository
         if: always()
         run: |
@@ -46,6 +50,7 @@ jobs:
           name: extracted-bundle-smoke
           path: |
             benchmark-results/bootstrap-smoke/bundle-manifest.json
+            benchmark-results/bootstrap-smoke/uv.lock
             benchmark-results/bootstrap-smoke/benchmark-results/**/report.json
             benchmark-results/bootstrap-smoke/benchmark-results/**/backend.json
             benchmark-results/bootstrap-smoke/benchmark-results/**/backend.log

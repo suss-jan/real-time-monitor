@@ -1,35 +1,33 @@
 # Matched backend benchmark
 
-**Test-only branch.** Start with [the code map](CODE_MAP.md). After setup, use `python experiments/matched-stack/run.py --config experiments/matched-stack/smoke.toml` for three trials or `--config experiments/matched-stack/benchmark.toml` for 36 trials. CLI flags override TOML settings. The old CLI commands below remain supported; the old 72-trial example intentionally compares both 20 and 30 sessions. No Git is required in an extracted bundle with its manifest.
+**Test-only branch.** Start with [the code map](CODE_MAP.md). After setup, use `uv run --locked python experiments/matched-stack/run.py --config experiments/matched-stack/smoke.toml` for three trials or `--config experiments/matched-stack/benchmark.toml` for 36 trials. CLI flags override TOML settings. The old CLI commands below remain supported; the old 72-trial example intentionally compares both 20 and 30 sessions. No Git is required in an extracted bundle with its manifest.
 
 Three stacks: Python/FastAPI native WebSocket; .NET minimal host native WebSocket; same .NET host and engine using SignalR. Run sequentially on one machine. A single workload fixture is generated and stored per case and repetition with SHA-256; every stack replays it into a fresh WAL SQLite DB. No external source required.
 
 ## Local execution (macOS / Linux)
 
-Prerequisites: .NET 10 SDK, Node 22.12+, Python 3.11–3.12, Git, permission to install dependencies, sufficient free RAM/disk. On a Mac, use native ARM64 runtimes consistently; keep power/thermal conditions stable, close heavy applications, and compare only runs on the same machine. Windows graceful shutdown/metrics export not yet verified. Use an approved environment and do not import actual source data.
+Prerequisites: .NET 10 SDK, Node 22.12+, Python 3.11–3.12, uv, Git, permission to install dependencies, sufficient free RAM/disk. On a Mac, use native ARM64 runtimes consistently; keep power/thermal conditions stable, close heavy applications, and compare only runs on the same machine. Windows graceful shutdown/metrics export not yet verified. Use an approved environment and do not import actual source data.
 
 From a local checkout of this branch:
 
 ```bash
-python3 -m venv .venv-matched
-source .venv-matched/bin/activate
-python -m pip install -r experiments/matched-stack/requirements.txt
-python -m playwright install chromium
+uv sync
+uv run --locked python -m playwright install chromium
 bash experiments/matched-stack/build.sh
-python experiments/matched-stack/test_fixture.py
+uv run --locked python experiments/matched-stack/test_fixture.py
 ```
 
 Quick sanity run (three stacks, 30 sessions, one real browser, 500 measured WorkOrders per stack):
 ```bash
-python experiments/matched-stack/run.py --profiles peak --sessions 30 --repetitions 1 --warmup 3 --seconds 6 --browsers 1
+uv run --locked python experiments/matched-stack/run.py --profiles peak --sessions 30 --repetitions 1 --warmup 3 --seconds 6 --browsers 1
 ```
 
 Full plan (72 trials; roughly two hours or longer depending on machine, browser startup and recovery phases):
 ```bash
-python experiments/matched-stack/run.py --profiles normal high peak burst --sessions 20 30 --repetitions 3 --seed 42 --warmup 20 --seconds 60 --recovery 60 --poll-ms 100 --browsers 1
+uv run --locked python experiments/matched-stack/run.py --profiles normal high peak burst --sessions 20 30 --repetitions 3 --seed 42 --warmup 20 --seconds 60 --recovery 60 --poll-ms 100 --browsers 1
 ```
 
-Use `--browsers 2` for two independent Chromium contexts and the remaining lightweight consumers; total connected sessions stays constant. Use `--poll-ms 50` for a separate paired experiment. Use `--exception-rate 0` for an all-on-time workload, or a higher probability for exception-heavy generation. Use a separate output directory for each run. The script rejects existing output directories and does not modify the application's demo DB. Ports 5080 and 5188 must be free. On Linux CI install Playwright system dependencies via `python -m playwright install --with-deps chromium`.
+Use `--browsers 2` for two independent Chromium contexts and the remaining lightweight consumers; total connected sessions stays constant. Use `--poll-ms 50` for a separate paired experiment. Use `--exception-rate 0` for an all-on-time workload, or a higher probability for exception-heavy generation. Use a separate output directory for each run. The script rejects existing output directories and does not modify the application's demo DB. Ports 5080 and 5188 must be free. On Linux CI install Playwright system dependencies via `uv run --locked python -m playwright install --with-deps chromium`.
 
 Output: `benchmark-results/matched-<timestamp>/summary.json`, per-trial report, backend metric samples/log, fixture and source DB. SHA-256 fingerprint and seed recorded in reports. A nonzero exit means at least one correctness gate failed or the runner encountered an error; do not use failed trials for selection.
 
@@ -59,7 +57,7 @@ See `docs/performance/MATCHED_STACK_PROTOCOL.md` for the test matrix and diagram
 Before a full run, build Release and execute the exact-batch parity suite:
 
 ```bash
-python experiments/matched-stack/parity.py --output benchmark-results/matched-parity-local
+uv run --locked python experiments/matched-stack/parity.py --output benchmark-results/matched-parity-local
 ```
 
 This compares every changed row, every snapshot, alert transition and newly observed child ID for three seeded fixtures and an explicit duplicate/correction/orphan fixture against an independent brute-force reference. Both engines receive the same pre-mapped batches; the Apply-only timer excludes input parsing, SQLite, transport and report serialization. Three warm-up replays precede one timed replay. This is a quick algorithm pilot, not a formal microbenchmark with confidence intervals.
@@ -74,12 +72,12 @@ Optional live viewer, two terminals (same repository and virtualenv):
 
 ```bash
 # Terminal 1: start a read-only loopback viewer; directory can be absent initially.
-python experiments/matched-stack/report.py --results benchmark-results/local-evaluation --serve
+uv run --locked python experiments/matched-stack/report.py --results benchmark-results/local-evaluation --serve
 # Terminal 2: run benchmark using the same new output folder.
-python experiments/matched-stack/run.py --monitor --raw-samples --output benchmark-results/local-evaluation
+uv run --locked python experiments/matched-stack/run.py --monitor --raw-samples --output benchmark-results/local-evaluation
 ```
 
-Open http://127.0.0.1:5190/ in Terminal 1's browser. The viewer reads atomically written summary/progress JSON every two seconds and shows current phase, completed trials, measured children and sampled backend RSS. Optional live sampling adds small observer overhead; leave it off for the final decision-grade run if minimizing observer effects is more important than watching progress. The viewer does not launch processes, create extra backend connections or expose arbitrary files. Stop it with Ctrl-C; the HTML report remains independently usable. Rebuild a report from an existing run with `python experiments/matched-stack/report.py --results <directory>`.
+Open http://127.0.0.1:5190/ in Terminal 1's browser. The viewer reads atomically written summary/progress JSON every two seconds and shows current phase, completed trials, measured children and sampled backend RSS. Optional live sampling adds small observer overhead; leave it off for the final decision-grade run if minimizing observer effects is more important than watching progress. The viewer does not launch processes, create extra backend connections or expose arbitrary files. Stop it with Ctrl-C; the HTML report remains independently usable. Rebuild a report from an existing run with `uv run --locked python experiments/matched-stack/report.py --results <directory>`.
 
 The standard-library report is separate from the timed engines; charts use median-of-trial-percentiles, not pooled sample percentiles. Application payload bytes exclude network framing. Planned-write-to-receipt latency records delays from the original planned deadline even if the writer slips; inspect it with writer lag and missing IDs. It is not an HdrHistogram coordinated-omission correction. Existing measurement caveats remain: local elapsed timers are monotonic; cross-process epoch timing still requires calibration; the custom Apply-only test is not BenchmarkDotNet/pyperf; source SQLite and browser work are measured separately.
 
@@ -97,7 +95,7 @@ The local benchmark hosts now accept a per-trial token-protected shutdown reques
 
 The runner marks deliberate teardown via a per-trial authenticated loopback endpoint before closing clients. Both hosts record failure events with epoch and monotonic timestamps, operation, revision, transport, exception type and teardown/expected classification. Only a recognized publication disconnect with confirmed closed socket during marked teardown is expected; unknown errors, ingestion/serialization errors and timeouts remain failures. SignalR broadcast errors cannot prove per-client delivery; client receipt gates remain mandatory. The runner labels startup, warm-up, measurement, recovery, drain and teardown by timestamps; events and counts remain in JSON. A failed teardown marker fails correctness. Early startup aborts retain an incomplete trial even if its directory was not created.
 
-CPU sampling starts at warm-up end (or trial start for zero warm-up), ends at the measurement boundary and uses elapsed monotonic seconds. Clock probes run before, during (first measured tick and every five seconds where no probe is outstanding) and after replay; missing endpoints, disjoint offset bounds or RTT above the diagnostic 5 ms limit prevent cross-clock ranking. This does not synchronize clocks or correct raw observations. Report charts exclude entire invalid matched groups for cross-clock metrics; trial values and signed samples remain visible. T2/T4 local durations are separate. Periodic probes add observer work. The 25 ms AG Grid T4 is not comparable to historical HTML-table T4. Both .NET modes disable unused configuration-reload watching to avoid the macOS startup stall. Python and frontend locks come from the independent baseline and are used for reproducible standalone setup; cross-platform availability still needs validation.
+CPU sampling starts at warm-up end (or trial start for zero warm-up), ends at the measurement boundary and uses elapsed monotonic seconds. Clock probes run before, during (first measured tick and every five seconds where no probe is outstanding) and after replay; missing endpoints, disjoint offset bounds or RTT above the diagnostic 5 ms limit prevent cross-clock ranking. This does not synchronize clocks or correct raw observations. Report charts exclude entire invalid matched groups for cross-clock metrics; trial values and signed samples remain visible. T2/T4 local durations are separate. Periodic probes add observer work. The 25 ms AG Grid T4 is not comparable to historical HTML-table T4. Both .NET modes disable unused configuration-reload watching to avoid the macOS startup stall. Python uses minimum requirements in pyproject.toml and an exact uv.lock generated by the first approved resolution; npm retains its committed lock. Keep the same Python lock across repeated tests and record resolved versions. Cross-platform availability still needs validation.
 
 The earlier AG Grid CI run delivered the correct backend records but recorded zero verified renders. The revised probe disables implicit data-type renderers (notably boolean checkbox cells) and records mismatch diagnostics; the smoke must pass real cell verification before frontend results are used.
 

@@ -18,14 +18,14 @@ def main():
         name.startswith("experiments/matched-stack/") and name.rsplit("/", 1)[-1] not in
         {"bootstrap.py", "bootstrap_template.py.txt", "generate_bootstrap.py", ".gitignore", "README.md", "BOOTSTRAP.md", "CODE_MAP.md"}
         or name.startswith("frontend/benchmarks/matched/")
-        or name in {"frontend/package.json", "frontend/package-lock.json"}
+        or name in {"frontend/package.json", "frontend/package-lock.json", "pyproject.toml", "uv.lock"}
     )]
     contents = {}
     for name in sorted(selected):
         contents[name] = subprocess.check_output(["git", "show", revision + ":" + name], cwd=ROOT).decode("utf-8")
     template = (HERE / "bootstrap_template.py.txt").read_text(encoding="utf-8")
     # JSON string literals are valid Python strings; ensure_ascii escapes consistently.
-    bundle = template.replace("__SOURCE_REVISION__", revision).replace("__EMBEDDED_FILES__", json.dumps(contents, ensure_ascii=True, indent=2))
+    bundle = template.replace("__SOURCE_REVISION__", revision).replace("__EMBEDDED_FILES__", json.dumps(contents, ensure_ascii=False, indent=2))
     (HERE / "bootstrap.py").write_text(bundle, encoding="utf-8", newline="\n")
 
 if __name__ == "__main__":

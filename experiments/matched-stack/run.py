@@ -9,6 +9,7 @@ import subprocess
 import sys
 import threading
 from pathlib import Path
+from importlib.metadata import version
 from playwright.async_api import async_playwright
 from report import atomic_json, write_report
 from harness.constants import HERE, ROOT, STACKS, RATES, UI, STEP
@@ -44,6 +45,11 @@ async def main(args):
     threading.Thread(target=server.serve_forever,daemon=True).start()
     summary=dict(method="matched three-stack replay",ui_revision="ag-grid-32.3.3-async25",measurement_revision="phase-clock-v3",commit=source_revision(),python=sys.version,dotnet=subprocess.check_output(["dotnet","--version"],text=True).strip(),
                  platform=sys.platform,logical_cpus=os.cpu_count(),total_trials=len(args.profiles)*len(args.sessions)*args.repetitions*len(STACKS),results=[])
+    # Record resolved dependency versions and the exact local lock, outside measured work.
+    summary["python_packages"] = {name: version(name) for name in
+                                  ("fastapi", "uvicorn", "websockets", "playwright", "psutil")}
+    lock_path = ROOT / "uv.lock"
+    summary["uv_lock_sha256"] = hashlib.sha256(lock_path.read_bytes()).hexdigest() if lock_path.exists() else None
     live=dict(phase="starting",total_trials=summary["total_trials"],samples=[])
     atomic_json(out/"summary.json",summary)
     atomic_json(out/"live.json",live)
