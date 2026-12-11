@@ -24,3 +24,7 @@ Measurement revision 3 runs focused failure/clock tests (including early startup
 ### Approved external Chromium (optional)
 
 Set `MATCHED_CHROMIUM_EXECUTABLE` to the absolute path to an approved, installed Chromium executable before running the benchmark. All three browser entry points use the same override; the bootstrap skips Playwright's Chromium download when the executable exists. If unset, Playwright uses its bundled browser as before. The trial report records browser version and custom/bundled source, not the executable path. Browser compatibility and organizational approval must be verified locally; keep the same browser across candidates. Do not commit machine-specific paths.
+
+## Direct execution after setup
+
+From the extracted root, use the same Python environment selected by bootstrap. Run `python experiments/matched-stack/run.py --config experiments/matched-stack/smoke.toml` or use `benchmark.toml`. CLI overrides are supported, for example `--poll-ms 50`. The runner reads the embedded source revision from the manifest when no explicit revision is supplied. Editing an embedded preset invalidates bootstrap's strict reuse check: copy it to a separate local TOML before customising if you want to reuse bootstrap later. See CODE_MAP.md for the modular runner.

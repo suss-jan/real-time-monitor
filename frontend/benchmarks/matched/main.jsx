@@ -8,14 +8,17 @@ import {HubConnectionBuilder,HttpTransportType,LogLevel} from "@microsoft/signal
 const params=new URLSearchParams(location.search);
 const backend=params.get("backend");
 const transport=params.get("transport");
+// Use browser epoch milliseconds to correlate received messages with backend timestamps.
 const now=()=>performance.timeOrigin+performance.now();
 const probe=window.probe={ready:false,error:null,events:[],renders:[],frames:[],gaps:0,duplicates:0,initialRevision:null,initialTick:null,signalrWireHookCount:0};
 let revision=null,rows=new Map(),pending=[],updateView=null,grid=null,wireAt=0;
 const encoder=new TextEncoder();
 let wireBytes=0;
 class TimedWebSocket extends WebSocket {
+    // Capture the raw wire timestamp before SignalR protocol parsing.
     constructor(...args){super(...args);this.addEventListener("message",e=>{wireAt=now();probe.signalrWireHookCount++;wireBytes=typeof e.data==="string"?encoder.encode(e.data).length:0;});}
 }
+// Buffer until snapshot, check revision order, apply changed rows and record receipt evidence.
 function receive(delta,at,size){
     if(revision===null){pending.push([delta,at,size]);return;}
     if(delta.revision<=revision){probe.duplicates++;return;}
@@ -35,6 +38,7 @@ function receive(delta,at,size){
         if(view.revision===revision)updateView(view);
     });
 }
+// Connect transport before requesting the snapshot to avoid missing startup deltas.
 async function connect(){
     try{
         if(transport==="signalr"){
@@ -70,11 +74,14 @@ const columns=[
 ];
 // Explicit display types: inferred boolean cells use a checkbox renderer rather than status text.
 const defaults={flex:1,minWidth:90,sortable:true,resizable:true,filter:true,cellDataType:false};
+// Stable target identities allow AG Grid to update rows rather than recreate the table.
 const getRowId=p=>p.data.id;
+// Start the connection only after the grid API is available.
 const onGridReady=e=>{grid=e.api;connect();};
 
 // Verify real, currently visible cells, excluding the virtualization buffer.
 // A matching React header alone does not prove an AG Grid transaction rendered.
+// Validate actual visible DOM cells against the applied row objects; return null if stale.
 function visibleRows(view){
     const mismatch=reason=>{probe.lastGridMismatch=reason;return null;};
     if(grid.getDisplayedRowCount()!==view.count)return mismatch("displayed row count");
@@ -99,12 +106,14 @@ function visibleRows(view){
     probe.lastGridMismatch=null;
     return visible;
 }
+// Render the shared grid and record only revisions verified in the actual DOM.
 function App(){
     const [view,setView]=useState({revision:0,tick:0,at:0,count:0,open:0});
     useLayoutEffect(()=>{updateView=setView;},[]);
     useLayoutEffect(()=>{
         if(!view.at)return;
         let cancelled=false,attempts=0;
+        // Retry DOM verification on animation frames; do not count unrendered/coalesced revisions.
         const check=()=>{
             if(cancelled||view.revision!==revision)return;
             const marker=document.getElementById("revision");

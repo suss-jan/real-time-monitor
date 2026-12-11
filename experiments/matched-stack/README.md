@@ -1,5 +1,7 @@
 # Matched backend benchmark
 
+**Test-only branch.** Start with [the code map](CODE_MAP.md). After setup, use `python experiments/matched-stack/run.py --config experiments/matched-stack/smoke.toml` for three trials or `--config experiments/matched-stack/benchmark.toml` for 36 trials. CLI flags override TOML settings. The old CLI commands below remain supported; the old 72-trial example intentionally compares both 20 and 30 sessions. No Git is required in an extracted bundle with its manifest.
+
 Three stacks: Python/FastAPI native WebSocket; .NET minimal host native WebSocket; same .NET host and engine using SignalR. Run sequentially on one machine. A single workload fixture is generated and stored per case and repetition with SHA-256; every stack replays it into a fresh WAL SQLite DB. No external source required.
 
 ## Local execution (macOS / Linux)

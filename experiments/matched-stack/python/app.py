@@ -13,11 +13,13 @@ metrics=[]
 failure_events=[]
 tearing_down=False
 
+# Journal a failure with operation, revision and confirmed teardown context.
 def record_failure(operation,revision,exc,disconnected=False):
     failure_events.append(failure_event(operation,revision,exc,tearing_down,disconnected))
 snapshot=engine.snapshot
 server=None
 
+# Read source facts, time query and Apply separately, then advance the source cursor.
 def poll(source,full):
     started_at=epoch_ms()
     start=time.perf_counter_ns()
@@ -33,6 +35,7 @@ def poll(source,full):
     sample=dict(tick=tick,revision=delta['revision'],startedAt=started_at,readAt=read_at,readyAt=ready_at,query=query,apply=apply,full=full,parents=len(tables[0]),schedules=len(tables[1]),children=len(tables[2]),changedRows=len(delta['rows']),alerts=len(delta['alerts']))
     return delta,engine.snapshot,sample
 
+# Poll on the configured interval and enqueue ordered deltas with bounded backpressure.
 async def ingest(source):
     global snapshot
     last_full=0
@@ -50,6 +53,7 @@ async def ingest(source):
             raise
         await asyncio.sleep(int(os.environ.get("POLL_MS","100"))/1000)
 
+# Serialize once per revision and send to every connected WebSocket with a timeout.
 async def publish():
     while True:
         delta=await queue.get()
@@ -58,6 +62,7 @@ async def publish():
             record_failure("serialization",delta["revision"],exc)
             if server is not None:server.should_exit=True
             raise
+        # Record failed client delivery and remove the closed connection.
         async def send(ws):
             try: await asyncio.wait_for(ws.send_text(data),.5)
             except Exception as exc:
@@ -69,6 +74,7 @@ async def publish():
         await asyncio.gather(*(send(c) for c in list(clients)))
 
 @asynccontextmanager
+# Open the source and start workers; export metrics and release resources at shutdown.
 async def lifespan(app):
     source=Source(os.environ["SOURCE_DB"])
     tasks=[asyncio.create_task(ingest(source)),asyncio.create_task(publish())]
@@ -83,12 +89,17 @@ app=FastAPI(lifespan=lifespan)
 app.add_middleware(CORSMiddleware,allow_origins=["*"],allow_methods=["GET"],allow_headers=["*"])
 
 @app.get("/health")
-def health(): return {"ready":engine.revision>0}
+# Readiness requires at least one successful monitoring revision.
+def health():
+    return {"ready": engine.revision > 0}
 
 @app.get("/snapshot")
-def get_snapshot(): return snapshot
+# Return the most recent consistent snapshot for initial client synchronization.
+def get_snapshot():
+    return snapshot
 
 @app.websocket("/ws")
+# Register one connected client and release it when disconnected.
 async def ws_endpoint(ws:WebSocket):
     await ws.accept()
     clients.add(ws)
@@ -98,6 +109,7 @@ async def ws_endpoint(ws:WebSocket):
     finally: clients.discard(ws)
 
 @app.post("/_benchmark/teardown")
+# Mark deliberate shutdown before clients close; require the trial's token.
 async def begin_teardown(request:Request):
     global tearing_down
     token=os.environ.get("BENCHMARK_STOP_TOKEN","")
@@ -107,6 +119,7 @@ async def begin_teardown(request:Request):
     return {"teardown":True}
 
 @app.post("/_benchmark/stop")
+# Request graceful host shutdown so metrics are exported; require the trial's token.
 async def stop_benchmark(request:Request):
     token=os.environ.get("BENCHMARK_STOP_TOKEN","")
     if not token or not hmac.compare_digest(request.headers.get("X-Benchmark-Token",""),token) or server is None:

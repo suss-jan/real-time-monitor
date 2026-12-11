@@ -1,7 +1,0 @@
-# ADR 0005: Continuous synthetic source and schedule shortfall language
-
-- Keep the original deterministic replay in scenario.py for regression and historical comparison. The default generator.py uses one YAML config, independent target arrival and child-generation budgets, a due-time min-heap and delayed visibility.
-- Preserve the public synthetic schema and atomic source clock; no actual release field or new business entity is needed. Internal eligibility time is not actual release. Rename the rule, setting and wire ID to ScheduleShortfallRule, ShortfallThresholdPp and schedule-shortfall respectively; coordinate frontend/backend together.
-- Default to repository-root demo.db. Reset only recognized disposable synthetic databases when reset_existing is true, with a new session ID. Refuse unrecognized files, links, concurrent simulator lock and journal sidecars. Stop backend before reset; no hot replacement or restart-resume. A real source is never a reset target.
-- Rate budget is a ceiling, not guaranteed achieved throughput. Distinguish generated and committed counts, omissions and pending queues. Fixed duration does not drain beyond end. Batch timestamp approximates commit availability. Benchmark capacity before making performance claims.
-- Source overlap and all-schedule refresh on parent retrieval remain potential benchmark bottlenecks; do not optimize before measurement. Price enrichment optional and synthetic only.

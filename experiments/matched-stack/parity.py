@@ -10,6 +10,7 @@ sys.path.insert(0,str(HERE/"python"))
 from engine import Engine
 from run import make_fixture,dist
 
+# Construct deterministic corrections, duplicate identities, orphans and future observations.
 def edge_fixture():
     # Duplicate, orphan, future timestamp, correction back and forth, late observation.
     return {"batches":[
@@ -24,6 +25,7 @@ def edge_fixture():
         {"tick":700,"parent":[],"schedule":[],"child":[["d","p",400,200]]},
     ]}
 
+# Compute every result independently by scanning facts, not candidate heaps.
 def reference(batches):
     parents={};schedule={};children={};previous={};opened=set();revision=0
     for b in batches:
@@ -48,11 +50,13 @@ def reference(batches):
                    snapshot=dict(tick=tick,revision=revision,rows=list(rows.values())))
         previous=rows;opened=now
 
+# Remove transport timestamps and sort snapshots for semantic comparison.
 def canonical(event):
     d=event["delta"];d.pop("readAt",None);d.pop("readyAt",None)
     event["snapshot"]["rows"].sort(key=lambda r:r["id"])
     return event
 
+# Recursively compare the entire output with an explicit numeric tolerance.
 def check(a,b,path=""):
     if isinstance(a,float) or isinstance(b,float):
         if not isinstance(a,(float,int)) or not isinstance(b,(float,int)) or not math.isclose(a,b,rel_tol=1e-12,abs_tol=1e-10):
@@ -65,6 +69,7 @@ def check(a,b,path=""):
         for i,(x,y) in enumerate(zip(a,b)):check(x,y,path+"/"+str(i))
     else:assert a==b,f"{path}: {a} != {b}"
 
+# Replay identical pre-mapped batches in both engines; time only Apply after warm-up.
 def run_case(name,fixture,output):
     path=output/(name+".json");path.write_text(json.dumps(fixture,separators=(",",":")))
     batches=fixture["batches"]

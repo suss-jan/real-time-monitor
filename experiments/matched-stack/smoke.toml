@@ -1,0 +1,21 @@
+# Quick smoke: 3 trials; rates are defined in harness/constants.py.
+# CLI arguments override these settings.
+[workload]
+profiles = ["peak"]
+seed = 42
+repetitions = 1
+exception_rate = 0.1
+
+[execution]
+warmup_seconds = 3
+measurement_seconds = 6
+recovery_seconds = 60
+poll_interval_ms = 100
+
+[clients]
+sessions = [30]
+browsers = 1
+
+[output]
+raw_samples = true
+live_monitor = false

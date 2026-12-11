@@ -24,20 +24,25 @@ var sockets=new ConcurrentDictionary<Guid,WebSocket>();
 var metrics=new List<object>();
 var failureEvents=new ConcurrentQueue<FailureEvidence>();
 int tearingDown=0;
+// Record the operation and revision; intentional disconnects are classified separately.
 void RecordFailure(string operation,long revision,Exception e,bool disconnected=false)=>
     failureEvents.Enqueue(FailureEvidence.Create(operation,revision,mode,e,Volatile.Read(ref tearingDown)!=0,disconnected));
 Snapshot snapshot=engine.Snapshot;
 var json=new JsonSerializerOptions(JsonSerializerDefaults.Web);
+// Use epoch milliseconds for cross-process correlation; Stopwatch measures local elapsed time.
 double Epoch()=>(DateTimeOffset.UtcNow.Ticks-DateTimeOffset.UnixEpoch.Ticks)/10000.0;
+// Readiness and full snapshot are HTTP endpoints shared by both transports.
 app.MapGet("/health",()=>new{ready=Volatile.Read(ref snapshot).Revision>0});
 app.MapGet("/snapshot",()=>Volatile.Read(ref snapshot));
 // Local benchmark control only, not an application endpoint. The runner supplies a per-trial token.
 var stopToken=Environment.GetEnvironmentVariable("BENCHMARK_STOP_TOKEN");
+// Mark intentional teardown before clients close; validate the per-trial token.
 app.MapPost("/_benchmark/teardown",(HttpContext context)=>{
     if(string.IsNullOrEmpty(stopToken)||context.Request.Headers["X-Benchmark-Token"].ToString()!=stopToken)
         return Results.StatusCode(403);
     Interlocked.Exchange(ref tearingDown,1);return Results.Ok();
 });
+// Stop gracefully so final metrics can be written.
 app.MapPost("/_benchmark/stop",(HttpContext context)=>{
     if(string.IsNullOrEmpty(stopToken)||context.Request.Headers["X-Benchmark-Token"].ToString()!=stopToken)
         return Results.StatusCode(403);
@@ -45,6 +50,7 @@ app.MapPost("/_benchmark/stop",(HttpContext context)=>{
     return Results.Ok();
 });
 if(mode=="signalr")app.MapHub<MonitorHub>("/hub");
+// Register native WebSocket clients only in the native transport mode.
 if(mode=="ws")app.Map("/ws",async context=>{
     if(!context.WebSockets.IsWebSocketRequest){context.Response.StatusCode=400;return;}
     using var ws=await context.WebSockets.AcceptWebSocketAsync();
@@ -57,6 +63,7 @@ if(mode=="ws")app.Map("/ws",async context=>{
 });
 var hub=mode=="signalr"?app.Services.GetRequiredService<IHubContext<MonitorHub>>():null;
 var stop=app.Lifetime.ApplicationStopping;
+// Read SQLite, apply the engine, time the stages and enqueue ordered revisions.
 var ingest=Task.Run(async()=>{
     long lastFull=0;
     try{
@@ -78,6 +85,7 @@ var ingest=Task.Run(async()=>{
     catch(Exception e){RecordFailure("ingestion",Volatile.Read(ref snapshot).Revision,e);Console.Error.WriteLine(e);app.Lifetime.StopApplication();}
     finally{queue.Writer.TryComplete();}
 });
+// Drain the bounded FIFO and broadcast using the selected transport.
 var publish=Task.Run(async()=>{
     try{
         await foreach(var delta in queue.Reader.ReadAllAsync(stop)){
@@ -108,4 +116,5 @@ finally{
     File.WriteAllText(Environment.GetEnvironmentVariable("METRICS_PATH")!,JsonSerializer.Serialize(new{samples=metrics,failures=failureEvents.Count(e=>!e.expected),failure_events=failureEvents.ToArray()},json));
     source.Dispose();
 }
+// SignalR endpoint only; all monitoring calculations live in Engine.
 public sealed class MonitorHub:Hub {}

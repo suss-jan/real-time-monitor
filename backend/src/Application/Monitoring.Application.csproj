@@ -1,5 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <ProjectReference Include="../Domain/Monitoring.Domain.csproj" />
-  </ItemGroup>
-</Project>

@@ -13,10 +13,12 @@ record Batch(int Tick,List<Parent> Parents,List<Fact> Schedules,List<Fact> Child
 sealed class Source : IDisposable {
     readonly SqliteConnection db;
     public long[] Offsets=new long[3];
+    // Open an independent, read-only SQLite connection for this trial.
     public Source(string path) {
         db=new SqliteConnection(new SqliteConnectionStringBuilder{DataSource=path,Mode=SqliteOpenMode.ReadOnly,Pooling=false}.ToString());
         db.Open();
     }
+    // Read clock and all three tables in one transaction; offsets advance only after Apply succeeds.
     public Batch Read(bool full) {
         using var tx=db.BeginTransaction(deferred:true);
         using var clock=db.CreateCommand();clock.Transaction=tx;clock.CommandText="SELECT tick FROM clock";
@@ -38,6 +40,7 @@ sealed class Source : IDisposable {
         }
         tx.Commit();return new(tick,parents,schedules,children,offsets);
     }
+    // Release the trial's SQLite connection.
     public void Dispose()=>db.Dispose();
 }
 sealed class Target {
@@ -53,10 +56,12 @@ sealed class Engine {
     int tick=-1;
     long revision=0;
     public Snapshot Snapshot {get;private set;}=new(0,0,[]);
+    // Create a target lazily so observations arriving before parents can be retained.
     Target Get(string id){
         if(!targets.TryGetValue(id,out var t))targets[id]=t=new();
         return t;
     }
+    // Reject non-positive quantities and identity changes before modifying state.
     static void Validate(List<Fact> facts,Dictionary<string,string> owners){
         var claims=new Dictionary<string,string>();
         foreach(var f in facts){
@@ -65,6 +70,7 @@ sealed class Engine {
             claims[f.Id]=f.ParentId;
         }
     }
+    // Apply a validated batch, replace corrections, drain due observations and emit changed rows/alert transitions.
     public Delta Apply(Batch b){
         if(b.Tick<tick)throw new InvalidDataException("Clock regression");
         if(b.Parents.Any(p=>p.Qty<=0))throw new InvalidDataException("Invalid parent");
@@ -73,6 +79,7 @@ sealed class Engine {
         foreach(var p in b.Parents){
             var t=Get(p.Id);if(t.Qty!=p.Qty){t.Qty=p.Qty;dirty.Add(p.Id);}
         }
+        // Update the compact observation cache and queue future due quantities.
         void Observe(List<Fact> facts,Dictionary<string,string> index,bool schedule){
             foreach(var f in facts){
                 var t=Get(f.ParentId);var entries=schedule?t.Schedules:t.Children;

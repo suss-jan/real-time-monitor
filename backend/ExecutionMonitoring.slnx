@@ -1,8 +1,0 @@
-<Solution>
-  <Project Path="src/Domain/Monitoring.Domain.csproj" />
-  <Project Path="src/Application/Monitoring.Application.csproj" />
-  <Project Path="src/Infrastructure/Monitoring.Infrastructure.csproj" />
-  <Project Path="src/Api/Monitoring.Api.csproj" />
-  <Project Path="tests/Unit/Monitoring.UnitTests.csproj" />
-  <Project Path="tests/Integration/Monitoring.IntegrationTests.csproj" />
-</Solution>

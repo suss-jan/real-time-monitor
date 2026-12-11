@@ -2,6 +2,7 @@
 import sys,asyncio,os
 from pathlib import Path
 from playwright.async_api import async_playwright
+# Verify the generated smoke report and real browser rendering evidence.
 async def main(path):
     async with async_playwright() as pw:
         browser=await pw.chromium.launch(executable_path=os.environ.get("MATCHED_CHROMIUM_EXECUTABLE") or None)

@@ -3,14 +3,17 @@ import heapq
 import time
 import sqlite3
 
+# Return epoch milliseconds for event correlation across processes.
 def epoch_ms():
     return time.time_ns()/1_000_000
 
 class Source:
+    # Initialize this object's state; no monitoring work is performed until data is read or applied.
     def __init__(self,path):
         from pathlib import Path
         self.db=sqlite3.connect(Path(path).resolve().as_uri()+"?mode=ro",uri=True,check_same_thread=False,timeout=1)
         self.offsets=[0,0,0]
+    # Read a consistent clock and three source tables in one read-only transaction; return candidate offsets.
     def read(self,full):
         self.db.execute("BEGIN")
         try:
@@ -27,6 +30,7 @@ class Source:
             raise
 
 class Target:
+    # Initialize this object's state; no monitoring work is performed until data is read or applied.
     def __init__(self):
         self.qty=0
         self.expected=0
@@ -37,6 +41,7 @@ class Target:
         self.open=False
 
 class Engine:
+    # Initialize this object's state; no monitoring work is performed until data is read or applied.
     def __init__(self):
         self.targets={}
         self.owners={}
@@ -45,9 +50,11 @@ class Engine:
         self.tick=-1
         self.revision=0
         self.snapshot={"revision":0,"tick":0,"rows":[]}
+    # Get or initialize a target; observations can arrive before the parent.
     def target(self,key):
         if key not in self.targets:self.targets[key]=Target()
         return self.targets[key]
+    # Validate the batch, replace corrected observations, drain due items, then emit changed rows and alert transitions.
     def apply(self,tick,tables):
         parents,schedules,children=tables
         if tick<self.tick:

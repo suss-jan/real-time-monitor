@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Standalone synthetic benchmark bundle. No Git checkout required.
+Default action only creates files. --run smoke/full explicitly executes tests.
+--install explicitly allows package installation using approved configured registries.
+"""
+from pathlib import Path
+import argparse, hashlib, json, os, shutil, subprocess, sys, time, venv
+
+SOURCE_REVISION = "__SOURCE_REVISION__"
+FILES = __EMBEDDED_FILES__
+
+# Run one setup or test command in its explicit working directory; stop on error.
+def call(args, cwd, env=None):
+    print("+", " ".join(map(str,args)),flush=True)
+    subprocess.run([str(a) for a in args],cwd=cwd,env=env,check=True)
+
+# Extract embedded files without overwriting changed sources; record their content hashes.
+def materialize(root, reuse):
+    root=root.resolve()
+    if root.exists() and not reuse:
+        raise SystemExit(f"Refusing to overwrite {root}; choose a new --root or use --reuse for identical sources.")
+    root.mkdir(parents=True,exist_ok=True)
+    expected={p:hashlib.sha256(content.encode("utf-8")).hexdigest() for p,content in FILES.items()}
+    for rel,digest in expected.items():
+        target=root/rel
+        if target.exists() and hashlib.sha256(target.read_bytes()).hexdigest()!=digest:
+            raise SystemExit(f"Source differs: {target}. Choose a new --root.")
+    for rel,content in FILES.items():
+        target=root/rel
+        target.parent.mkdir(parents=True,exist_ok=True)
+        if not target.exists():target.write_bytes(content.encode("utf-8"))
+    (root/"bundle-manifest.json").write_text(json.dumps(dict(source_revision=SOURCE_REVISION,files_sha256=expected),indent=2),encoding="utf-8")
+    return root
+
+# Materialize, optionally install, build, verify parity, run the selected preset and print the report path.
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--root",type=Path,default=Path("matched-stack-local"))
+    p.add_argument("--reuse",action="store_true",help="reuse only if existing embedded sources match")
+    p.add_argument("--run",choices=["create","smoke","full"],default="create")
+    p.add_argument("--install",action="store_true",help="install packages using configured registries")
+    p.add_argument("--monitor",action="store_true",help="optional live diagnostics; off by default")
+    args=p.parse_args()
+    root=materialize(args.root,args.reuse)
+    print(f"Created {root}\nEmbedded source revision: {SOURCE_REVISION}",flush=True)
+    if args.run=="create":return
+    if sys.version_info<(3,11):raise SystemExit("Python 3.11 or later required; 3.12 recommended.")
+    dotnet=shutil.which("dotnet");node=shutil.which("node")
+    npm=shutil.which("npm.cmd" if os.name=="nt" else "npm")
+    if not all((dotnet,node,npm)):raise SystemExit("Approved .NET 10 SDK, Node.js 22.12+ and npm must be installed.")
+    env=dict(os.environ,BENCHMARK_SOURCE_REVISION=SOURCE_REVISION,DOTNET_HOSTBUILDER__RELOADCONFIGONCHANGE="false",DOTNET_CLI_TELEMETRY_OPTOUT="1")
+    work=root/"experiments/matched-stack";frontend=root/"frontend"
+    custom_chromium=env.get("MATCHED_CHROMIUM_EXECUTABLE")
+    if custom_chromium and not Path(custom_chromium).is_file():raise SystemExit("MATCHED_CHROMIUM_EXECUTABLE must point to an installed browser executable.")
+    venvdir=root/".venv-matched"
+    python=Path(sys.executable)
+    if args.install:
+        if not venvdir.exists():venv.EnvBuilder(with_pip=True).create(venvdir)
+        python=venvdir/("Scripts/python.exe" if os.name=="nt" else "bin/python")
+        call([python,"-m","pip","install","-r",work/"requirements-local.lock"],root,env)
+        if not custom_chromium:call([python,"-m","playwright","install","chromium"],root,env)
+        call([npm,"ci","--no-audit","--no-fund"],frontend,env)
+    elif venvdir.exists():
+        python=venvdir/("Scripts/python.exe" if os.name=="nt" else "bin/python")
+    print("[Build] Compiling .NET and building the shared frontend", flush=True)
+    call([dotnet,"build",work/"dotnet/Matched.csproj","-c","Release"],root,env)
+    vite=frontend/"node_modules/vite/bin/vite.js"
+    if not vite.exists():raise SystemExit("Frontend dependencies missing. Use approved setup or --install.")
+    call([node,vite,"build","benchmarks/matched","--outDir",work/"ui-dist","--emptyOutDir"],frontend,env)
+    print("[Verify] Running focused unit tests", flush=True)
+    call([python,"-m","unittest","discover","-s",work,"-p","test_*.py","-v"],root,env)
+    call([dotnet,work/"dotnet/bin/Release/net10.0/Matched.dll","--failure-test"],root,env)
+    stamp=time.strftime("%Y%m%d-%H%M%S")
+    print("[Parity] Comparing calculation engines against the independent oracle", flush=True)
+    parity=root/"benchmark-results"/("parity-"+stamp)
+    call([python,work/"parity.py","--output",parity],root,env)
+    results=root/"benchmark-results"/(args.run+"-"+stamp)
+    preset = work / ("smoke.toml" if args.run == "smoke" else "benchmark.toml")
+    command = [python, work / "run.py", "--config", preset,
+               "--parity-report", parity / "parity-report.json", "--output", results]
+    if args.monitor:command.append("--monitor")
+    print(f"[Benchmark] Results directory: {results}", flush=True)
+    call(command,root,env)
+    if args.run=="smoke":call([python,work/"check_report.py",results/"report.html"],root,env)
+    print(f"Report: {results/'report.html'}",flush=True)
+
+if __name__=="__main__":main()
