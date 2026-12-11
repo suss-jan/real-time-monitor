@@ -1,4 +1,4 @@
-import asyncio, importlib.util, tempfile, unittest
+import asyncio, importlib.util, tempfile, unittest, os
 from pathlib import Path
 from unittest.mock import AsyncMock
 from playwright.async_api import async_playwright
@@ -35,7 +35,7 @@ class ClockFailureTests(unittest.TestCase):
     def test_report_handles_missing_endpoint(self):
         async def check(path):
             async with async_playwright() as pw:
-                browser=await pw.chromium.launch()
+                browser=await pw.chromium.launch(executable_path=os.environ.get("MATCHED_CHROMIUM_EXECUTABLE") or None)
                 page=await browser.new_page();errors=[]
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 await page.goto(path.as_uri())

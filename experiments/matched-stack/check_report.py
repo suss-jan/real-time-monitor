@@ -1,10 +1,10 @@
 """Browser smoke check for generated offline report."""
-import sys,asyncio
+import sys,asyncio,os
 from pathlib import Path
 from playwright.async_api import async_playwright
 async def main(path):
     async with async_playwright() as pw:
-        browser=await pw.chromium.launch()
+        browser=await pw.chromium.launch(executable_path=os.environ.get("MATCHED_CHROMIUM_EXECUTABLE") or None)
         page=await browser.new_page(viewport={"width":1440,"height":1000})
         errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
         await page.goto(Path(path).resolve().as_uri())

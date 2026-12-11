@@ -299,7 +299,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
         cwd=HERE/"dotnet"
     light=[];pages=[];browser=None;proc=None;client_results=[];commits={};clock_commits={};rss=[];lags=[];browser_clocks=[];raw_client_samples=[];last_live=-1000;live_samples=[];live_event_index=0;live_cpu_previous=None;live_time_previous=None
     lo=fixture["warm"]*1000;hi=(fixture["warm"]+fixture["measure"])*1000
-    clock_tasks=[];teardown_at=None;teardown_marker_ok=False
+    clock_tasks=[];teardown_at=None;teardown_marker_ok=False;browser_version=None
     with closing(sqlite3.connect(dbfile)) as db,(folder/"backend.log").open("w") as log:
         db.execute("PRAGMA journal_mode=WAL");db.execute("PRAGMA synchronous=NORMAL")
         db.executescript(SCHEMA);write_batch(db,fixture["batches"][0])
@@ -311,7 +311,8 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
             light=[Client(stack) for _ in range(clients_n-browsers_n)]
             await asyncio.gather(*(c.start() for c in light))
             if browsers_n:
-                browser=await pw.chromium.launch(headless=True)
+                browser=await pw.chromium.launch(headless=True,executable_path=os.environ.get("MATCHED_CHROMIUM_EXECUTABLE") or None)
+                browser_version=browser.version
                 for i in range(browsers_n):
                     context=await browser.new_context(viewport={"width":1280,"height":900})
                     page=await context.new_page()
@@ -423,6 +424,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
              and bool(samples) and all(c["rendered_delta_count"]>0 for c in client_results if c["browser"]))
     result=dict(stack=stack,profile=fixture["profile"],seed=fixture["seed"],fixture_sha256=fixture_hash,
                 sessions=clients_n,browsers=browsers_n,measured_seconds=fixture["measure"],
+                browser_version=browser_version,browser_source="custom" if os.environ.get("MATCHED_CHROMIUM_EXECUTABLE") else "playwright",
                 offered_per_minute=RATES[fixture["profile"]],committed=len(commits),
                 actual_per_minute=len(commits)*60/fixture["measure"],poll_ms=poll,
                 final_targets=len(final),correct=correct,final_state_correct=correct_final,
