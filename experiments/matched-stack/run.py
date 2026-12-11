@@ -43,7 +43,7 @@ async def main(args):
     print(f"Benchmark results: {out}", flush=True)
     server=http.server.ThreadingHTTPServer(("127.0.0.1",UI),functools.partial(Quiet,directory=str(HERE/"ui-dist")))
     threading.Thread(target=server.serve_forever,daemon=True).start()
-    summary=dict(method="matched three-stack replay",ui_revision="ag-grid-32.3.3-async25",measurement_revision="phase-clock-v4-market-open",commit=source_revision(),python=sys.version,dotnet=subprocess.check_output(["dotnet","--version"],text=True).strip(),
+    summary=dict(method="matched three-stack replay",ui_revision="ag-grid-32.3.3-async25",measurement_revision="phase-clock-v5-local-calibration",commit=source_revision(),python=sys.version,dotnet=subprocess.check_output(["dotnet","--version"],text=True).strip(),
                  platform=sys.platform,logical_cpus=os.cpu_count(),total_trials=len(args.profiles)*len(args.sessions)*args.repetitions*len(STACKS),results=[])
     # Record resolved dependency versions and the exact local lock, outside measured work.
     summary["python_packages"] = {name: version(name) for name in

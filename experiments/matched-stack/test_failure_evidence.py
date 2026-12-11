@@ -18,7 +18,8 @@ class FailureEvidenceTests(unittest.TestCase):
             output=Path(tmp)/'results'
             args=SimpleNamespace(output=str(output),profiles=['normal'],sessions=[20],
                 repetitions=1,seed=42,warmup=1,seconds=3,recovery=0,exception_rate=.1,
-                browsers=1,poll_ms=100,monitor=False,raw_samples=True,parity_report=None)
+                browsers=1,poll_ms=100,monitor=False,raw_samples=True,parity_report=None,
+                opening_burst_orders=10000,opening_burst_ms=1000,rate_profile=[5000,3000,1000,2000,4000,2000,5000])
             async def fail(*positional):
                 if created:positional[6].mkdir()
                 raise RuntimeError('synthetic failure')

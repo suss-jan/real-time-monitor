@@ -16,7 +16,7 @@ from .constants import PORT, UI, RATES, STEP, MARKET_OPEN
 from .backend import backend_command, ready, snapshot_http
 from .database import initialize_database, write_batch
 from .clients import Client
-from .clock import now, browser_clock_probe, sample_during, clock_quality
+from .clock import now, browser_clock_probe, sample_during, clock_quality, BrowserCalibration, host_clock_sample, host_clock_quality
 from .failures import classify_failure_phases
 from .validation import compare_rows
 from .metrics import dist, summarize, market_summary
@@ -34,6 +34,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
     resource_samples=[]
     resource_cpu=resource_time=None
     lo=fixture["warm"]*1000;hi=(fixture["warm"]+fixture["measure"])*1000
+    host_samples=[]
     clock_tasks=[];teardown_at=None;teardown_marker_ok=False;browser_version=None
     with closing(sqlite3.connect(dbfile)) as db,(folder/"backend.log").open("w") as log:
         initialize_database(db, fixture)
@@ -59,6 +60,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                     pages.append(page)
                     browser_clocks.append(dict(before=await browser_clock_probe(page),during=[]))
             # Phase 2: pace writes using monotonic deadlines; retain epoch timestamps for correlation.
+            host_samples.append(host_clock_sample())
             started=time.perf_counter();start_epoch=now();window_start=start_epoch+lo;window_end=start_epoch+hi;cpu0=cpu1=0
             c=monitor.cpu_times();cpu0=c.user+c.system;cpu_started=time.perf_counter()
             warmed_rss=monitor.memory_info().rss/2**20;rss.append(warmed_rss)
@@ -66,6 +68,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                 tick=b["tick"];deadline=started+tick/1000
                 await asyncio.sleep(max(0,deadline-time.perf_counter()))
                 before=now();write_batch(db,b);after=now();clock_commits[tick]=after
+                host_samples.append(host_clock_sample())
                 if lo<tick<=hi:
                     lags.append(max(0,(time.perf_counter()-deadline)*1000))
                     commits.update((row[0],(before,after,start_epoch+tick)) for row in b["child"])
@@ -123,11 +126,15 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
             else:raise RuntimeError("final clock not applied")
             await asyncio.sleep(1)
             correct_final=compare_rows(snap["rows"],final)
+            # End probes must bracket the measured/drained events, not the potentially long offline validation.
+            after_probes=await asyncio.gather(*(browser_clock_probe(page) for page in pages))
+            host_samples.append(host_clock_sample())
+            for index,probe in enumerate(after_probes):browser_clocks[index]["after"]=probe
             for c in light:client_results.append(summarize(c.result(),commits,clock_commits,states,rows_at,lo,hi,False,window_start,window_end,raw_client_samples if export_raw else None,opening_ids))
             for index,page in enumerate(pages):
-                browser_clocks[index]["after"]=await browser_clock_probe(page)
                 c=await page.evaluate("window.probe")
-                browser_result=summarize(c,commits,clock_commits,states,rows_at,lo,hi,True,window_start,window_end,raw_client_samples if export_raw else None,opening_ids)
+                calibration=BrowserCalibration(browser_clocks[index])
+                browser_result=summarize(c,commits,clock_commits,states,rows_at,lo,hi,True,window_start,window_end,raw_client_samples if export_raw else None,opening_ids,calibration)
                 browser_result["last_grid_mismatch"]=c.get("lastGridMismatch")
                 browser_result["signalr_wire_hook_count"]=c.get("signalrWireHookCount",0)
                 client_results.append(browser_result)
@@ -164,7 +171,8 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
     raw=json.loads(met.read_text())
     failure_events=classify_failure_phases(raw["failure_events"],start_epoch,window_start,window_end,replay_end,teardown_at)
     unexpected=sum(not e["expected"] for e in failure_events)
-    clock=clock_quality(browser_clocks)
+    clock=clock_quality(browser_clocks,host_clock_quality(host_samples))
+    if any(c.get('uncalibrated_browser_events',0) for c in client_results):clock['status']='insufficient_coverage'
     samples=[x for x in raw["samples"] if window_start<=x["startedAt"]<window_end]
     incremental=[x for x in samples if not x["full"]]
     full=[x for x in samples if x["full"]]
@@ -186,7 +194,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
                 measurement_start_epoch_ms=window_start,measurement_end_epoch_ms=window_end,
                 browser_clock_offset_probes=browser_clocks,
                 clock_quality=clock,
-                clock_note="Cross-process epoch timings are unadjusted; probe consistency is diagnostic only. Invalid or missing bounds preclude cross-clock ranking.",
+                clock_note="Browser cross-clock timestamps use time-local interpolated calibration; same-clock durations unchanged. Host steps or inadequate browser coverage preclude affected comparisons. Signed residuals retained; uncertainty is diagnostic.",
                 cache_rules_projection_ms=dist([s["apply"] for s in samples]),
                 peak_sampled_rss_mib=round(max(rss),2),startup_preclient_rss_mib=round(idle_rss,2),warmup_end_rss_mib=round(warmed_rss,2),
                 cpu_percent_one_core=round(100*(cpu1-cpu0)/cpu_elapsed,2),cpu_sample_elapsed_seconds=cpu_elapsed,
@@ -216,6 +224,7 @@ async def trial(stack,fixture,fixture_hash,clients_n,browsers_n,poll,folder,pw,s
     compact["min_browser_render_correlation_pct"]=min((c["measured_children_render_correlation_pct"] for c in client_results if c["browser"]),default=None)
     compact["total_revision_gaps"]=sum(c["gaps"] for c in client_results)
     compact["browser_diagnostics"]=[dict(error=c["error"],last_grid_mismatch=c.get("last_grid_mismatch"),rendered_delta_count=c["rendered_delta_count"],signalr_wire_hook_count=c.get("signalr_wire_hook_count")) for c in client_results if c["browser"]]
+    compact["host_clock_samples_count"]=len(host_samples)
     compact["max_browser_clock_probe_round_trip_ms"]=clock["max_round_trip_ms"]
     compact["worst_lightweight_t3"]={p:max((c["delta_ready_to_received_ms"][p] for c in client_results if not c["browser"] and c["delta_ready_to_received_ms"][p] is not None),default=None) for p in ("p50","p95","p99","max")}
     print("TRIAL "+json.dumps({k:v for k,v in compact.items() if k!="market_open"},separators=(",",":")),flush=True)

@@ -13,7 +13,7 @@ def dist(values):
                 max=round(s[-1],3),negative=sum(x<0 for x in s))
 
 # Validate observed deltas against the oracle and correlate commits, receives and visible renders.
-def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_start,window_end,raw_out=None, opening_ids=None):
+def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_start,window_end,raw_out=None, opening_ids=None, calibration=None):
     ids=set();source=[];scheduled_receipt=[];delivery=[];render=[];end=[];frames=[];alert_latency=[];alert_render=[];alert_observations={};errors=0
     current=states[c["initialTick"]].copy()
     previous_tick=c["initialTick"]
@@ -22,6 +22,13 @@ def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_sta
     row_errors=0;measured_bytes=0;rendered_ids=set()
     market=opening_ids is not None
     bins=defaultdict(lambda: defaultdict(list))
+    uncalibrated=0
+    def host_time(value):
+        nonlocal uncalibrated
+        if not is_browser or calibration is None:return value
+        corrected=calibration.to_host(value)
+        if corrected is None:uncalibrated+=1
+        return corrected
     opening_seen=set();opening_mapped=[];opening_received=[];opening_source=[]
     def add(key, elapsed_ms, value):
         if market and 0 <= elapsed_ms < hi-lo:
@@ -40,10 +47,11 @@ def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_sta
             expected_changed={k:r for k,r in expected_rows.items() if r!=current_rows.get(k)}
             current_rows=expected_rows
         row_errors+=int(not compare_rows(e["rows"],expected_changed))
-        if window_start<=e["at"]<window_end:
+        received_at=host_time(e["at"]) if window_start<=e["readyAt"]<window_end or lo<e["tick"]<=hi and (e["children"] or e["alerts"]) else (e["at"] if not is_browser else None)
+        if received_at is not None and window_start<=received_at<window_end:
             measured_bytes+=e.get("wireBytes",0)
-        if window_start<=e["readyAt"]<window_end:
-            delivery.append(e["at"]-e["readyAt"])
+        if received_at is not None and window_start<=e["readyAt"]<window_end:
+            delivery.append(received_at-e["readyAt"])
             add("t3",e["readyAt"]-window_start,delivery[-1])
         # Alert cohort: source onset in measured phase, including receipt during drain.
         for p,state in actual & expected_changes:
@@ -51,9 +59,9 @@ def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_sta
             onset=e["tick"]
             while onset>previous_tick+STEP and (p in states[onset-STEP])==wanted:
                 onset-=STEP
-            if lo<onset<=hi and onset in clock_commits:
+            if received_at is not None and lo<onset<=hi and onset in clock_commits:
                 t=clock_commits[onset]
-                alert_latency.append(e["at"]-t)
+                alert_latency.append(received_at-t)
                 add("alert",onset-lo-1,alert_latency[-1])
                 alert_observations[(e["revision"],p,wanted)]=t
         previous_tick=e["tick"]
@@ -61,12 +69,12 @@ def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_sta
             if key in commits and key not in ids:
                 ids.add(key)
                 source.append(e["readAt"]-commits[key][1])
-                scheduled_receipt.append(e["at"]-commits[key][2])
+                if received_at is not None:scheduled_receipt.append(received_at-commits[key][2])
                 add("t1",commits[key][2]-window_start-1,source[-1])
                 if market and key in opening_ids:
                     opening_seen.add(key)
                     opening_mapped.append(e["readAt"]-window_start)
-                    opening_received.append(e["at"]-window_start)
+                    if received_at is not None:opening_received.append(received_at-window_start)
                     opening_source.append(source[-1])
     for r in c.get("renders",[]):
         e=events.get(r["revision"])
@@ -74,14 +82,16 @@ def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_sta
         if window_start<=e["readyAt"]<window_end:
             render.append(r["committed"]-e["at"])
             add("t4",e["readyAt"]-window_start,render[-1])
+        committed_at=host_time(r["committed"]) if window_start<=e["readyAt"]<window_end or lo<e["tick"]<=hi and (e["children"] or e["alerts"]) else (r["committed"] if not is_browser else None)
         for visible in r.get("visible",[]):
             key=(r["revision"],visible["id"],visible["open"])
-            if key in alert_observations:alert_render.append(r["committed"]-alert_observations[key])
+            if committed_at is not None and key in alert_observations:alert_render.append(committed_at-alert_observations[key])
         for key in e["children"]:
             if key in commits and key not in rendered_ids:
                 rendered_ids.add(key)
-                end.append(r["committed"]-commits[key][1])
-                add("e2e",commits[key][2]-window_start-1,end[-1])
+                if committed_at is not None:
+                    end.append(committed_at-commits[key][1])
+                    add("e2e",commits[key][2]-window_start-1,end[-1])
     for fr in c.get("frames",[]):
         e=events.get(fr["revision"])
         if e and window_start<=e["readyAt"]<window_end:frames.append(fr["at"]-e["at"])
@@ -103,12 +113,13 @@ def summarize(c,commits,clock_commits,states,rows_at,lo,hi,is_browser,window_sta
                 measured_delta_count=received,rendered_delta_count=len(render),
                 measured_children_correlated_to_render=len(rendered_ids),
                 measured_children_render_correlation_pct=100*len(rendered_ids)/len(commits) if is_browser and commits else None)
+    result["uncalibrated_browser_events"]=uncalibrated
     if market:
         result["minute_metrics"]={minute:{key:dist(values) for key,values in metrics.items()}
                                   for minute,metrics in bins.items()}
         result["opening"]=dict(seen=len(opening_seen),
             mapped_complete_ms=max(opening_mapped) if len(opening_seen)==len(opening_ids) else None,
-            received_complete_ms=max(opening_received) if len(opening_seen)==len(opening_ids) else None,
+            received_complete_ms=max(opening_received) if len(opening_received)==len(opening_ids) else None,
             source_latency_ms=dist(opening_source))
     return result
 

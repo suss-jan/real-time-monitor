@@ -4,21 +4,34 @@ from unittest.mock import AsyncMock
 from playwright.async_api import async_playwright
 from report import atomic_json,write_report
 from run import clock_quality,browser_clock_probe,classify_failure_phases
+from harness.clock import BrowserCalibration,host_clock_quality
 
 spec=importlib.util.spec_from_file_location("failure_contract",Path(__file__).parent/"python/failure.py")
 failure=importlib.util.module_from_spec(spec);spec.loader.exec_module(failure)
-def probe(offset=0,width=1):
-    return dict(offset_ms=offset,round_trip_ms=width,lower_ms=offset-width/2,upper_ms=offset+width/2)
+def probe(offset=0,width=1,t=1000):
+    return dict(browser_ms=t+offset,host_mid_ms=t,offset_ms=offset,round_trip_ms=width,
+                lower_ms=offset-width/2,upper_ms=offset+width/2)
 
 class ClockFailureTests(unittest.TestCase):
-    def test_clock_consistent_unstable_wide_missing(self):
-        def assess(a,b,c):return clock_quality([dict(before=a,during=[dict(tick=100,probe=b)],after=c)])["status"]
-        self.assertEqual(assess(probe(),probe(.2),probe(.3)),"consistent_bounds")
-        self.assertEqual(assess(probe(),probe(32),probe()),"unstable")
-        self.assertEqual(assess(probe(0,6),probe(),probe()),"wide_bounds")
-        self.assertEqual(assess(probe(),None,probe()),"unavailable")
-        self.assertEqual(clock_quality([dict(before=probe())])["status"],"unavailable")
+    def test_local_calibration_drift_jump_and_coverage(self):
+        def clock(a,b,c):
+            return dict(before=a,during=[dict(tick=5000,probe=b)],after=c)
+        stable=clock(probe(20,t=1000),probe(21,t=6000),probe(22,t=11000))
+        self.assertEqual(clock_quality([stable])["status"],"calibrated")
+        calibration=BrowserCalibration(stable)
+        self.assertAlmostEqual(calibration.to_host(3520.5),3500)
+        self.assertIsNone(calibration.to_host(0))
+        self.assertEqual(clock_quality([clock(probe(t=1000),probe(32,t=6000),probe(t=11000))])["status"],"unstable")
+        self.assertEqual(clock_quality([clock(probe(0,6,t=1000),probe(t=6000),probe(t=11000))])["status"],"unavailable")
+        self.assertEqual(clock_quality([clock(probe(t=1000),None,probe(t=30000))])["status"],"insufficient_coverage")
         self.assertEqual(clock_quality([])["status"],"unavailable")
+
+    def test_host_wall_clock_jump(self):
+        def point(m,w):return dict(monotonic_ms=m,wall_ms=w,uncertainty_ms=0)
+        self.assertEqual(host_clock_quality([point(0,1000),point(100,1100)])["status"],"stable")
+        self.assertEqual(host_clock_quality([point(0,1000),point(100,1130)])["status"],"unstable")
+        self.assertEqual(host_clock_quality([point(0,1000)])["status"],"unavailable")
+
     def test_probe_exception_is_missing(self):
         page=AsyncMock();page.evaluate.side_effect=RuntimeError("synthetic lost probe")
         self.assertIsNone(asyncio.run(browser_clock_probe(page)))
