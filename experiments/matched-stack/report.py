@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from harness.clock import BrowserCalibration, STEP_ALLOWANCE_MS, DRIFT_PPM
+
 TEMPLATE=Path(__file__).with_name("report.html")
 
 # Replace a JSON file atomically so live viewers never read a partial write.
@@ -18,9 +20,32 @@ def state(folder):
     def read(name,default):
         p=folder/name
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else default
-    return {"summary":read("summary.json",{"results":[]}),
+    summary=read("summary.json",{"results":[]})
+    return {"summary":summary, "clock_diagnostics":clock_diagnostics(summary),
             "live":read("live.json",{}),
             "parity":read("parity-report.json",[])}
+
+def clock_diagnostics(summary):
+    """Explain the existing calibration gate from retained probes; never repair measurements."""
+    diagnostics=[]
+    for result in summary.get("results",[]):
+        for index, raw in enumerate(result.get("browser_clock_offset_probes",[])):
+            calibration=BrowserCalibration(raw)
+            rejected=[]
+            start=result.get("measurement_start_epoch_ms",0)
+            for a,b in zip(calibration.points,calibration.points[1:]):
+                elapsed=b["browser_ms"]-a["browser_ms"]
+                separation=max(0,b["lower_ms"]-a["upper_ms"],a["lower_ms"]-b["upper_ms"])
+                allowance=STEP_ALLOWANCE_MS+max(0,elapsed)*DRIFT_PPM/1e6
+                if separation>allowance:
+                    rejected.append(dict(elapsed_s=(b["host_mid_ms"]-start)/1000,
+                                         separation_ms=separation,allowance_ms=allowance))
+            diagnostics.append(dict(stack=result["stack"],seed=result.get("seed"),
+                profile=result.get("profile"),sessions=result.get("sessions"),poll_ms=result.get("poll_ms"),
+                browser=index,status=calibration.status,rejected_intervals=rejected,
+                samples=[dict(elapsed_s=(p["host_mid_ms"]-start)/1000,offset_ms=p["offset_ms"])
+                         for p in calibration.points]))
+    return diagnostics
 
 # Embed escaped report data in the standalone HTML template.
 def html_report(data,live=False):
