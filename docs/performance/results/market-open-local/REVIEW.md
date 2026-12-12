@@ -29,7 +29,7 @@ Python and native .NET browser clock quality was unstable, with maximum observed
 
 The independent macOS-supervised process survived the whole workload with checks only every 30 minutes. The launchctl submit job unexpectedly attempted relaunch after completion; the existing-output guard rejected it before any repeat workload. Consequently the wrapper's final exit marker was overwritten with 1. This is a supervisor bookkeeping issue, not a failed completed trial. The job has been removed. Future launches should use an explicit launchd configuration with KeepAlive=false and a write-once completion marker.
 
-The earlier interrupted attempt and startup smoke failures remain in their original locations. This successful dataset was not substituted for them. No tests were rerun during this review. No new CI claim is made.
+The earlier interrupted attempt and startup smoke failures remain in their original locations. This successful dataset was not substituted for them. The original evidence review did not rerun tests; the later report correction uses only focused validation and a short required smoke. No new CI claim is made.
 
 One repetition per stack cannot establish repeatability or production capacity. Raw per-client latency arrays were disabled by the preset; backend samples, detailed client distributions, minute/resource observations and the saved fixture are retained here. Thus client percentiles cannot be independently recomputed from raw arrays. The report opened successfully in Chromium without JavaScript errors. All three saved fixture fingerprints were checked against the fixture bytes.
 
@@ -50,3 +50,5 @@ The previous presentation hid valid individual SignalR traces behind an all-thre
 3. Preserve this single-repetition evidence separately from PR #13; do not infer repeatability or a technology winner. No long benchmark rerun was performed for the report correction.
 
 Validation entry point: ` .venv/bin/python scripts/validate_market_report.py --root /tmp/new-validation-root` (approved toolchain and Chromium paths required). This regenerates the HTML, checks mixed-clock report rendering, verifies embedded hashes, and runs the repository-required extracted-bundle smoke. It never selects the 30-minute preset.
+
+Validation completed: 19 unit tests, .NET failure classification, four parity fixtures, all three six-second smoke trials, mixed-calibration report rendering at desktop/tablet/mobile widths, and embedded source-hash verification passed. The first validation attempt stopped at an existing capitalization-only assertion; it ran no smoke workload. The final attempt passed. Hosted CI was not run.
