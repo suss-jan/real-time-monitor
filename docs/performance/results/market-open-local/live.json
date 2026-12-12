@@ -1,0 +1,9 @@
+{
+  "phase": "complete",
+  "total_trials": 3,
+  "samples": [],
+  "stack": "dotnet-signalr",
+  "profile": "market_open",
+  "seed": 42,
+  "sessions": 30
+}

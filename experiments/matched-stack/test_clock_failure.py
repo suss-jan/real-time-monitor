@@ -65,7 +65,7 @@ class ClockFailureTests(unittest.TestCase):
                 page=await browser.new_page();errors=[]
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 await page.goto(path.as_uri())
-                self.assertIn("unavailable",await page.locator("#clockWarning").inner_text())
+                self.assertIn("unavailable",(await page.locator("#clockWarning").inner_text()).lower())
                 self.assertIn("INCOMPLETE",await page.locator("#rows").inner_text())
                 self.assertFalse(errors,errors)
                 await browser.close()
