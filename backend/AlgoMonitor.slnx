@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="AlgoMonitor.Tests/AlgoMonitor.Tests.csproj" />
+  <Project Path="AlgoMonitor/AlgoMonitor.csproj" />
+</Solution>

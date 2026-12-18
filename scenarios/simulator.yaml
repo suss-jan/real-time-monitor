@@ -1,0 +1,17 @@
+database: ../data/simulator.db
+defaultCase: normal
+defaults:
+  intervalMs: 100
+  repeat: 1
+  generateNewIds: true
+cases:
+  normal:
+    file: orders/normal.csv
+    intervalMs: 500
+    repeat: 10
+  after-filled:
+    file: orders/after-filled.csv
+  load-test:
+    file: orders/normal.csv
+    intervalMs: 0
+    repeat: 10000
