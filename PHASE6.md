@@ -12,4 +12,5 @@ Both Apply overloads return the same change list format. The single-order overlo
 
 - [x] 6.2 Each store has a unique instance ID. Version starts at zero and advances once per changed batch and on every replacement.
 - [x] 6.3 GET /api/orders/snapshot returns instanceId, version and orders captured together. GET /api/orders retains its original array response.
-- 6.4 Connect SignalR and test recovery after missed updates.
+- [x] 6.4 Development SignalR hub at /hubs/orders. Test the JSON handshake with dotnet test --filter OrdersHubTests.
+- [ ] 6.5 Publish versioned changes and notify clients after reconciliation.
