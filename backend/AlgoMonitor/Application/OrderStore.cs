@@ -16,13 +16,17 @@ public sealed class OrderStore
     {
         lock (gate) return states.Values.ToArray();
     }
+    public IReadOnlyList<TargetStateChange> Apply(TargetState item)
+        => Apply([item]);
+
     public IReadOnlyList<TargetStateChange> Apply(IReadOnlyList<TargetState> items)
     {
         if (items.Count == 0) return [];
         lock (gate)
         {
             var before = new Dictionary<TargetKey, TargetState?>();
-            ApplyTo(states, items, before);
+            foreach (var item in items)
+                ApplyTo(states, item, before);
             var changes = new List<TargetStateChange>(before.Count);
             foreach (var (key, previous) in before)
             {
@@ -38,23 +42,21 @@ public sealed class OrderStore
     public void Replace(IReadOnlyList<TargetState> items)
     {
         var replacement = new Dictionary<TargetKey, TargetState>();
-        ApplyTo(replacement, items);
+        foreach (var item in items)
+            ApplyTo(replacement, item);
         lock (gate) states = replacement;
     }
 
     private static void ApplyTo(Dictionary<TargetKey, TargetState> target,
-        IReadOnlyList<TargetState> items,
+        TargetState item,
         Dictionary<TargetKey, TargetState?>? before = null)
     {
-        foreach (var item in items)
-        {
-            if (target.TryGetValue(item.Key, out var old) &&
-                (item.TradingDate, item.SourceTime).CompareTo((old.TradingDate, old.SourceTime)) < 0)
-                continue;
+        if (target.TryGetValue(item.Key, out var old) &&
+            (item.TradingDate, item.SourceTime).CompareTo((old.TradingDate, old.SourceTime)) < 0)
+            return;
 
-            if (old == item) continue;
-            before?.TryAdd(item.Key, old);
-            target[item.Key] = item;
-        }
+        if (old == item) return;
+        before?.TryAdd(item.Key, old);
+        target[item.Key] = item;
     }
 }

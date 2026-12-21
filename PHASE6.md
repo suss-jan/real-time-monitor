@@ -6,6 +6,8 @@ Apply returns one change per order whose final state differs from its state befo
 
 Run `dotnet test backend/AlgoMonitor.Tests` from the repository root.
 
+Both Apply overloads return the same change list format. The single-order overload delegates to the list overload. Replace and Apply share the single-order ApplyTo helper.
+
 ## Next
 
 - 6.2 Add store version and instance ID.
