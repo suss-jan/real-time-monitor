@@ -1,0 +1,13 @@
+# Live updates
+
+## 6.1 · OrderStore changes
+
+Apply returns one change per order whose final state differs from its state before the batch. Previous is null for new orders. Current contains the final accepted state. Stale rows and duplicates produce no changes. Equal timestamps follow arrival order. Replace continues to rebuild the full snapshot.
+
+Run `dotnet test backend/AlgoMonitor.Tests` from the repository root.
+
+## Next
+
+- 6.2 Add store version and instance ID.
+- 6.3 Return consistent versioned snapshots.
+- 6.4 Connect SignalR and test recovery after missed updates.

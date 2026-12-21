@@ -1,6 +1,8 @@
 using AlgoMonitor.Domain;
 namespace AlgoMonitor.Application;
 
+public sealed record TargetStateChange(TargetState? Previous, TargetState Current);
+
 public sealed class OrderStore
 {
     private Dictionary<TargetKey, TargetState> states = new();
@@ -14,9 +16,22 @@ public sealed class OrderStore
     {
         lock (gate) return states.Values.ToArray();
     }
-    public void Apply(IReadOnlyList<TargetState> items)
+    public IReadOnlyList<TargetStateChange> Apply(IReadOnlyList<TargetState> items)
     {
-        lock (gate) ApplyTo(states, items);
+        if (items.Count == 0) return [];
+        lock (gate)
+        {
+            var before = new Dictionary<TargetKey, TargetState?>();
+            ApplyTo(states, items, before);
+            var changes = new List<TargetStateChange>(before.Count);
+            foreach (var (key, previous) in before)
+            {
+                var current = states[key];
+                if (previous != current)
+                    changes.Add(new(previous, current));
+            }
+            return changes;
+        }
     }
 
     // Only the sequential polling service writes to this store.
@@ -28,7 +43,8 @@ public sealed class OrderStore
     }
 
     private static void ApplyTo(Dictionary<TargetKey, TargetState> target,
-        IReadOnlyList<TargetState> items)
+        IReadOnlyList<TargetState> items,
+        Dictionary<TargetKey, TargetState?>? before = null)
     {
         foreach (var item in items)
         {
@@ -36,6 +52,8 @@ public sealed class OrderStore
                 (item.TradingDate, item.SourceTime).CompareTo((old.TradingDate, old.SourceTime)) < 0)
                 continue;
 
+            if (old == item) continue;
+            before?.TryAdd(item.Key, old);
             target[item.Key] = item;
         }
     }
