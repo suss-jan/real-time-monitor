@@ -50,4 +50,26 @@ public class OrderStoreTests
         Assert.Equal(b, change.Current);
         Assert.Empty(store.Apply(b));
     }
+
+    [Fact]
+    public void Version_TracksChangedBatchesAndReplacements()
+    {
+        var store = new OrderStore();
+        var id = store.InstanceId;
+        Assert.NotEqual(Guid.Empty, id);
+        Assert.NotEqual(id, new OrderStore().InstanceId);
+        Assert.Equal(0, store.Version);
+        var a = new TargetState(new(1, 1001), new(2026, 3, 18), new(9, 30), "Working");
+        store.Apply([a, a with { Key = new(1, 1002) }]);
+        Assert.Equal(1, store.Version);
+        store.Apply(a);
+        store.Apply([]);
+        store.Apply(a with { SourceTime = new(9, 29) });
+        store.Apply([a with { State = "Filled" }, a]);
+        Assert.Equal(1, store.Version);
+        store.Replace([]);
+        store.Replace([]);
+        Assert.Equal(3, store.Version);
+        Assert.Equal(id, store.InstanceId);
+    }
 }

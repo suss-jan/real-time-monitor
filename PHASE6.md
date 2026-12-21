@@ -10,6 +10,6 @@ Both Apply overloads return the same change list format. The single-order overlo
 
 ## Next
 
-- 6.2 Add store version and instance ID.
+- [x] 6.2 Each store has a unique instance ID. Version starts at zero and advances once per changed batch and on every replacement.
 - 6.3 Return consistent versioned snapshots.
 - 6.4 Connect SignalR and test recovery after missed updates.

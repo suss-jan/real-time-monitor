@@ -7,6 +7,9 @@ public sealed class OrderStore
 {
     private Dictionary<TargetKey, TargetState> states = new();
     private readonly object gate = new();
+    private long version;
+    public Guid InstanceId { get; } = Guid.NewGuid();
+    public long Version { get { lock (gate) return version; } }
     public int TargetStateCount { get { lock (gate) return states.Count; } }
     public TargetState? GetTargetState(TargetKey key)
     {
@@ -34,6 +37,7 @@ public sealed class OrderStore
                 if (previous != current)
                     changes.Add(new(previous, current));
             }
+            if (changes.Count > 0) version++;
             return changes;
         }
     }
@@ -44,7 +48,11 @@ public sealed class OrderStore
         var replacement = new Dictionary<TargetKey, TargetState>();
         foreach (var item in items)
             ApplyTo(replacement, item);
-        lock (gate) states = replacement;
+        lock (gate)
+        {
+            states = replacement;
+            version++;
+        }
     }
 
     private static void ApplyTo(Dictionary<TargetKey, TargetState> target,
