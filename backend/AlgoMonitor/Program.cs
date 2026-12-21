@@ -13,6 +13,11 @@ builder.Services.AddHostedService<OrderPollingService>();
 var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
+    app.MapGet("/api/orders/snapshot", (OrderStore store, HttpResponse response) =>
+    {
+        response.Headers.CacheControl = "no-store";
+        return OrderSnapshot.From(store);
+    });
     app.MapGet("/api/orders", (OrderStore store) =>
         store.GetTargetStatesSnapshot().Select(OrderRow.From));
 }

@@ -15,6 +15,10 @@ public sealed class OrderStore
     {
         lock (gate) return states.GetValueOrDefault(key);
     }
+    public (Guid InstanceId, long Version, TargetState[] Orders) GetSnapshot()
+    {
+        lock (gate) return (InstanceId, version, states.Values.ToArray());
+    }
     public TargetState[] GetTargetStatesSnapshot()
     {
         lock (gate) return states.Values.ToArray();

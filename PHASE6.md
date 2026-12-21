@@ -8,8 +8,8 @@ Run `dotnet test backend/AlgoMonitor.Tests` from the repository root.
 
 Both Apply overloads return the same change list format. The single-order overload delegates to the list overload. Replace and Apply share the single-order ApplyTo helper.
 
-## Next
+## Progress
 
 - [x] 6.2 Each store has a unique instance ID. Version starts at zero and advances once per changed batch and on every replacement.
-- 6.3 Return consistent versioned snapshots.
+- [x] 6.3 GET /api/orders/snapshot returns instanceId, version and orders captured together. GET /api/orders retains its original array response.
 - 6.4 Connect SignalR and test recovery after missed updates.
