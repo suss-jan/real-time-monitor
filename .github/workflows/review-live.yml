@@ -1,0 +1,81 @@
+name: HKU candidate review (manual pilot)
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Existing same-repo PR number
+        required: true
+        type: string
+      live:
+        description: Spend HKU credits for one bounded candidate review
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  candidate:
+    # Only the owner, only this educational repo, only approved workflow refs.
+    # Configure protected review-hku environment before allowing live calls.
+    if: ${{ github.repository == 'suss-jan/real-time-monitor' && github.actor == github.repository_owner && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/6-live-updates') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: review-hku
+    concurrency:
+      group: hku-candidate-${{ inputs.pr_number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          version: '0.13.15'
+          enable-cache: false
+      - name: Resolve same-repository PR (never check out the proposed code)
+        env:
+          PR: ${{ inputs.pr_number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$PR" =~ ^[1-9][0-9]*$ ]] || exit 2
+          gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json isCrossRepository,baseRefOid,headRefOid,state > pr.json
+          python - <<'PY'
+          import json, os, re
+          p = json.load(open("pr.json"))
+          assert not p["isCrossRepository"] and p["state"] == "OPEN", "Only open same-repo PRs"
+          for name, field in (("PR_BASE", "baseRefOid"), ("PR_HEAD", "headRefOid")):
+              value = p[field]
+              assert re.fullmatch("[0-9a-f]{40}", value)
+              with open(os.environ["GITHUB_ENV"], "a") as f:
+                  f.write(f"{name}={value}\n")
+          PY
+          git fetch --no-tags origin "refs/pull/$PR/head"
+          [[ "$(git rev-parse FETCH_HEAD)" == "$(python -c 'import json; print(json.load(open("pr.json"))["headRefOid"])')" ]]
+      - name: Prepare review packet (no model)
+        run: |
+          BASE="$(git merge-base "$PR_BASE" "$PR_HEAD")"
+          echo "REVIEW_BASE=$BASE" >> "$GITHUB_ENV"
+          python review/run_review.py --base "$BASE" --head "$PR_HEAD" --out review-output
+      - name: One unpublished live candidate review
+        if: ${{ inputs.live && vars.HKU_REVIEW_ENABLED == 'true' }}
+        env:
+          HKU_API_KEY: ${{ secrets.HKU_API_KEY }}
+        run: |
+          test -n "$HKU_API_KEY" || { echo 'HKU key not configured'; exit 2; }
+          uv run --no-project --with 'pr-agent==0.51.0' python review/run_review.py --base "$REVIEW_BASE" --head "$PR_HEAD" --out review-output --live
+      - name: Upload sanitized status only (never post to PR)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: candidate-review-${{ env.PR_HEAD }}
+          path: |
+            review-output/manifest.json
+            review-output/candidates.json
+          if-no-files-found: warn
+          retention-days: 7
