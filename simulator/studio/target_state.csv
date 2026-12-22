@@ -1,0 +1,8 @@
+field,type
+date,d
+time,t
+id_server,i
+id_target,i
+state,s
+make,i
+leave,i
