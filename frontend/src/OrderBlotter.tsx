@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { AgGridReact } from "ag-grid-react";
-import { themeQuartz, type ColDef } from "ag-grid-community";
-import { orderKey, type OrderRow } from "./orderModels";
-import { fetchOrders } from "./ordersApi";
+import { themeQuartz, type GridApi, type ColDef } from "ag-grid-community";
+import { orderKey, splitChanges, type OrderRow } from "./orderModels";
+import { connectOrders, type Status } from "./liveOrders";
 
 const theme = themeQuartz.withParams({
   accentColor: "#126556",
@@ -28,26 +28,35 @@ const columns: ColDef<OrderRow>[] = [
 ];
 const defaults = { flex: 1, minWidth: 140, filter: true };
 export function OrderBlotter() {
-  const [rows, setRows] = useState<OrderRow[]>([]);
+  const [grid, setGrid] = useState<GridApi<OrderRow>>();
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [status, setStatus] = useState<Status>("Connecting");
+  const [count, setCount] = useState(0);
   const [stamp, setStamp] = useState("");
-  async function refresh() {
-    setLoading(true);
-    setError(false);
-    try {
-      setRows(await fetchOrders());
-      setStamp(new Date().toLocaleTimeString());
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const feed = useRef<ReturnType<typeof connectOrders> | null>(null);
+  const loading = status === "Connecting" || status === "Loading";
+  const error = status === "Failed" || status === "Disconnected";
+
   useEffect(() => {
-    void refresh();
-  }, []);
+    if (!grid) return;
+    const connection = connectOrders((rows, replace) => {
+      if (grid.isDestroyed()) return;
+      if (replace) {
+        grid.setGridOption("rowData", rows);
+        setCount(rows.length);
+      } else {
+        const changes = splitChanges(rows, key => !!grid.getRowNode(key));
+        grid.applyTransaction(changes);
+        setCount(n => n + changes.add.length);
+      }
+      setStamp(new Date().toLocaleTimeString());
+    }, setStatus);
+    feed.current = connection;
+    return () => {
+      feed.current = null;
+      connection.close();
+    };
+  }, [grid]);
   return (
     <>
       <main>
@@ -55,8 +64,8 @@ export function OrderBlotter() {
           <div>
             <h1>Order blotter</h1>
             <div role="status">
-              {stamp
-                ? rows.length + " orders · Last refresh " + stamp
+              {status} · {stamp
+                ? count + " orders · Last update " + stamp
                 : loading
                   ? "Requesting orders…"
                   : "No snapshot received"}
@@ -69,20 +78,20 @@ export function OrderBlotter() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <button disabled={loading} onClick={refresh}>
+          <button disabled={loading} onClick={() => void feed.current?.refresh()}>
             {loading ? "Loading…" : "↻  Refresh"}
           </button>
         </section>
         {error && (
           <p role="alert">
-            Refresh failed. {stamp ? "Showing the previous snapshot. " : ""}
+            Live updates unavailable. {stamp ? "Displayed orders may be stale. " : ""}
             Check the backend and retry.
           </p>
         )}
         <div className="grid">
           <AgGridReact<OrderRow>
             theme={theme}
-            rowData={rows}
+            onGridReady={({ api }) => setGrid(api)}
             getRowId={({ data }) => orderKey(data)}
             columnDefs={columns}
             defaultColDef={defaults}

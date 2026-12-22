@@ -6,3 +6,13 @@ export type OrderRow = {
   state: string;
 };
 export const orderKey = (row: OrderRow) => row.serverId + ":" + row.targetId;
+
+export function splitChanges(rows: OrderRow[], exists: (key: string) => boolean) {
+  const add: OrderRow[] = [];
+  const update: OrderRow[] = [];
+  for (const row of rows) {
+    if (exists(orderKey(row))) update.push(row);
+    else add.push(row);
+  }
+  return { add, update };
+}
