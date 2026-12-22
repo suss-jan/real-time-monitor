@@ -37,21 +37,28 @@ export function OrderBlotter() {
   const loading = status === "Connecting" || status === "Loading";
   const error = status === "Failed" || status === "Disconnected";
 
+  // Start one connection per grid so incoming orders always have a destination.
   useEffect(() => {
     if (!grid) return;
     const connection = connectOrders((rows, replace) => {
       if (grid.isDestroyed()) return;
       if (replace) {
+        // A snapshot replaces the entire grid, including rows removed at the source.
         grid.setGridOption("rowData", rows);
         setCount(rows.length);
       } else {
-        const changes = splitChanges(rows, key => !!grid.getRowNode(key));
+        // Use the composite key to distinguish new orders from updates.
+        const changes = splitChanges(rows, (key) => !!grid.getRowNode(key));
         grid.applyTransaction(changes);
-        setCount(n => n + changes.add.length);
+
+        // Only newly added rows increase the total, even when a filter is active.
+        setCount((n) => n + changes.add.length);
       }
       setStamp(new Date().toLocaleTimeString());
     }, setStatus);
     feed.current = connection;
+
+    // Stop the old connection when React unmounts or replaces this grid.
     return () => {
       feed.current = null;
       connection.close();
@@ -64,7 +71,8 @@ export function OrderBlotter() {
           <div>
             <h1>Order blotter</h1>
             <div role="status">
-              {status} · {stamp
+              {status} ·{" "}
+              {stamp
                 ? count + " orders · Last update " + stamp
                 : loading
                   ? "Requesting orders…"
@@ -78,13 +86,17 @@ export function OrderBlotter() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <button disabled={loading} onClick={() => void feed.current?.refresh()}>
+          <button
+            disabled={loading}
+            onClick={() => void feed.current?.refresh()}
+          >
             {loading ? "Loading…" : "↻  Refresh"}
           </button>
         </section>
         {error && (
           <p role="alert">
-            Live updates unavailable. {stamp ? "Displayed orders may be stale. " : ""}
+            Live updates unavailable.{" "}
+            {stamp ? "Displayed orders may be stale. " : ""}
             Check the backend and retry.
           </p>
         )}

@@ -1,4 +1,9 @@
 import { defineConfig } from "vite";
 export default defineConfig({
-  server: { proxy: { "/api": "http://127.0.0.1:5000", "/hubs": { target: "http://127.0.0.1:5000", ws: true } } },
+  server: {
+    proxy: {
+      "/api": "http://127.0.0.1:5000",
+      "/hubs": { target: "http://127.0.0.1:5000", ws: true },
+    },
+  },
 });

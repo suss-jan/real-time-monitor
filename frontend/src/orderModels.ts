@@ -7,7 +7,10 @@ export type OrderRow = {
 };
 export const orderKey = (row: OrderRow) => row.serverId + ":" + row.targetId;
 
-export function splitChanges(rows: OrderRow[], exists: (key: string) => boolean) {
+export function splitChanges(
+  rows: OrderRow[],
+  exists: (key: string) => boolean,
+) {
   const add: OrderRow[] = [];
   const update: OrderRow[] = [];
   for (const row of rows) {
