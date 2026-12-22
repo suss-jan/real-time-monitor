@@ -1,3 +1,4 @@
+using AlgoMonitor.Api;
 using AlgoMonitor.Configuration;
 using AlgoMonitor.Application;
 using Microsoft.Extensions.Hosting;
@@ -8,6 +9,7 @@ namespace AlgoMonitor.Services;
 
 public sealed class OrderPollingService(
     PollingCoordinator coordinator,
+    OrderPublisher publisher,
     IOptions<IngestionOptions> options,
     TimeProvider timeProvider,
     ILogger<OrderPollingService> logger) : BackgroundService
@@ -29,8 +31,9 @@ public sealed class OrderPollingService(
                 {
                     try
                     {
-                        await coordinator.ReconcileAsync(stoppingToken);
+                        var reset = await coordinator.ReconcileAsync(stoppingToken);
                         schedule.MarkSuccessful(now);
+                        await publisher.PublishAsync(reset, stoppingToken);
                         logger.LogInformation("Scheduled reconciliation completed");
                     }
                     catch (Exception ex) when (ex is TimeoutException or IOException or System.Data.Common.DbException)
@@ -42,7 +45,8 @@ public sealed class OrderPollingService(
                 }
                 else
                 {
-                    await coordinator.PollOnceAsync(stoppingToken);
+                    var update = await coordinator.PollOnceAsync(stoppingToken);
+                    await publisher.PublishAsync(update, stoppingToken);
                 }
 
                 if (timer is null)

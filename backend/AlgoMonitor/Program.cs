@@ -6,6 +6,7 @@ using AlgoMonitor.Infrastructure;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddOrderSource();
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<OrderPublisher>();
 builder.Services.AddSingleton<OrderStore>();
 builder.Services.AddSingleton<PollingCoordinator>();
 builder.Services.Configure<IngestionOptions>(builder.Configuration.GetRequiredSection("Ingestion"));

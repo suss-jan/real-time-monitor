@@ -1,3 +1,5 @@
+using AlgoMonitor.Api;
+using Microsoft.Extensions.DependencyInjection;
 using AlgoMonitor.Configuration;
 using AlgoMonitor.Application;
 using AlgoMonitor.Application.Ports;
@@ -30,7 +32,12 @@ public class ScheduledPollingTests
     {
         var clock = new FakeTimeProvider(new DateTimeOffset(2026,12,16,20,59,59,TimeSpan.Zero));
         var source = new Source();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSignalR();
+        using var provider = services.BuildServiceProvider();
         using var service = new OrderPollingService(new PollingCoordinator(source, new OrderStore()),
+            ActivatorUtilities.CreateInstance<OrderPublisher>(provider),
             Options.Create(new IngestionOptions { Reconciliation = new() { DailyTimes = ["05:00:00"] } }),
             clock, NullLogger<OrderPollingService>.Instance);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));

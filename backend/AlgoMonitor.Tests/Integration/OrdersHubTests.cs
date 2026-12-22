@@ -1,3 +1,7 @@
+using AlgoMonitor.Application;
+using AlgoMonitor.Application.Ports;
+using AlgoMonitor.Domain;
+using System.Text.Json;
 using System.Net.WebSockets;
 using System.Text;
 using AlgoMonitor.Api;
@@ -35,6 +39,45 @@ public class OrdersHubTests
             offset += frame.Count;
         }
         Assert.Equal("{}\u001e", Encoding.UTF8.GetString(reply));
+        var store = new OrderStore();
+        var coordinator = new PollingCoordinator(new Source(), store);
+        var publisher = ActivatorUtilities.CreateInstance<OrderPublisher>(app.Services);
+        await publisher.PublishAsync(await coordinator.PollOnceAsync(token), token);
+        var delta = await ReceiveAsync(socket, token);
+        Assert.Equal("OrdersChanged", delta.GetProperty("target").GetString());
+        var payload = delta.GetProperty("arguments")[0];
+        Assert.Equal(store.InstanceId, payload.GetProperty("instanceId").GetGuid());
+        Assert.Equal(1, payload.GetProperty("version").GetInt64());
+        Assert.Equal("Working", payload.GetProperty("orders")[0].GetProperty("state").GetString());
+        Assert.Null(await coordinator.PollOnceAsync(token));
+        await publisher.PublishAsync(await coordinator.ReconcileAsync(token), token);
+        var reset = await ReceiveAsync(socket, token);
+        Assert.Equal("OrdersReset", reset.GetProperty("target").GetString());
+        Assert.Equal(2, reset.GetProperty("arguments")[0].GetProperty("version").GetInt64());
         await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, null, token);
+    }
+
+    private sealed class Source : IOrderSource
+    {
+        public Task<SourceBatch<TargetState>> GetTargetStatesAsync(SourceCursor? cursor, CancellationToken cancellationToken)
+        {
+            var row = new TargetState(new(1, 1001), new(2026, 3, 18), new(9, 30), "Working");
+            return Task.FromResult(new SourceBatch<TargetState>([row], new("1")));
+        }
+    }
+
+    private static async Task<JsonElement> ReceiveAsync(ClientWebSocket socket, CancellationToken token)
+    {
+        var buffer = new byte[4096];
+        var count = 0;
+        while (count < buffer.Length)
+        {
+            var result = await socket.ReceiveAsync(buffer.AsMemory(count), token);
+            Assert.Equal(WebSocketMessageType.Text, result.MessageType);
+            count += result.Count;
+            if (result.EndOfMessage) break;
+        }
+        Assert.Equal(0x1e, buffer[count - 1]);
+        return JsonSerializer.Deserialize<JsonElement>(buffer.AsSpan(0, count - 1));
     }
 }
