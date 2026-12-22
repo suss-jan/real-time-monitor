@@ -1,0 +1,27 @@
+[project]
+name = "simulator"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["pyyaml>=6", "nicegui>=3,<4"]
+
+[project.scripts]
+simulator = "simulator.main:main"
+simulator-ui = "simulator.ui:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff", "playwright"]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: run real browser and servers"]
+addopts = "-m 'not integration'"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4","E7","E9","F","I","B","UP","SIM"]

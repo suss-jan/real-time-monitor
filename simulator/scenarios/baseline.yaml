@@ -1,0 +1,6 @@
+simulatorCase: performance
+expected:
+  events: 10000
+  orders: 5000
+  filled: 2500
+  working: 2500

@@ -1,4 +1,4 @@
-database: ../data/simulator.db
+database: ../../data/simulator.db
 defaultCase: normal
 defaults:
   intervalMs: 100
@@ -14,4 +14,9 @@ cases:
   load-test:
     file: orders/normal.csv
     intervalMs: 0
-    repeat: 10000
+    repeat: 1000
+  performance:
+    file: orders/normal.csv
+    repeat: 2500
+    batchSize: 500
+    intervalMs: 0

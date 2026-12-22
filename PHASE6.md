@@ -19,24 +19,10 @@ Both Apply overloads return the same change list format. The single-order overlo
 - [x] 6.8 Retry offline startup, dropped connections and snapshot failures. Keep stale rows visible and reload after reconnect. Configure delays in frontend/src/connectionConfig.ts. The last delay repeats until recovery.
 - [x] 6.9 Every successful polling cycle must call PublishAsync, including null updates. Idle polls send OrdersHeartbeat at most once every five seconds. A newer version triggers snapshot recovery. After 15 seconds of silence the grid flags stale rows. Set staleAfterMs above the polling and heartbeat intervals. This measures delivery of poll signals, not upstream source completeness.
 
-## 6.10 · Single-browser integration baseline
+## 6.10 · Simulator and browser baseline
 
-Use a free local port 5000 and 5173. Stop existing development servers first.
-From the repository root in Git Bash, with .NET 10, Node and uv available, run
+[Simulator setup and test commands](simulator/README.md)
 
-```bash
-dotnet build backend/AlgoMonitor
-npm --prefix frontend ci
-uv run --with playwright python -m playwright install chromium
-uv run --with playwright python checks/live_orders.py
-```
-
-The check starts its own servers and writes synthetic events to temporary SQLite.
-It waits for each count before sending the next batch. It checks every REST key
-and final state and samples two grid rows with the same target ID on different servers.
-
-A development run with 500 ms polling and one headless Chromium client processed
-20 batches of 500 events into 5,000 orders. Commit to visible count took 492 ms
-median, 513 ms nearest-rank p95 and 520 ms maximum. These timings include polling
-and browser observation. Sustained throughput, concurrent users and production
-source latency remain unmeasured.
+The CLI, local control panel and Playwright baseline share the same replay engine.
+The performance scenario commits 20 batches of 500 events. Expected final counts
+are configured independently. Run the browser tests with the monitoring ports free.
