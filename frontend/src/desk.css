@@ -1,0 +1,190 @@
+.desk {
+  --bg: #0c1019;
+  --surface: #141b28;
+  --line: #293244;
+  --muted: #9cacc4;
+  --text: #e6edf9;
+  --mint: #57dcb9;
+  --rose: #ff8796;
+  --blue: #8db7ff;
+  --amber: #ffc76e;
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    13px "Segoe UI",
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  min-height: 100dvh;
+}
+.desk.light {
+  --bg: #f4f7fa;
+  --surface: white;
+  --line: #ccd6e2;
+  --muted: #52667f;
+  --text: #13263b;
+  --mint: #08735d;
+  --rose: #b62240;
+  --blue: #245bbb;
+  --amber: #885400;
+  color-scheme: light;
+}
+.desk nav,
+.toolbar,
+.desk footer,
+.desk label,
+.fill {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.desk nav {
+  background: var(--surface);
+  padding: 0 22px;
+  border-bottom: 1px solid var(--line);
+  gap: 6px;
+}
+.desk b {
+  margin-right: 22px;
+}
+.desk i {
+  color: var(--mint);
+  margin-right: 5px;
+}
+.desk main {
+  height: calc(100dvh - 53px);
+  min-height: 430px;
+  box-sizing: border-box;
+  padding: 0 20px;
+}
+.desk h1 {
+  color: inherit;
+  font-size: 20px;
+  margin: 0;
+}
+.toolbar {
+  padding: 16px 0;
+  gap: 10px;
+}
+.desk button,
+.desk select,
+.desk input {
+  color: var(--text);
+  font: inherit;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 5px;
+  padding: 7px 11px;
+}
+.desk button:hover {
+  background: var(--line);
+}
+.desk nav button {
+  color: var(--muted);
+  border: 0;
+  border-radius: 0;
+  height: 52px;
+  border-bottom: 2px solid transparent;
+}
+.desk nav [aria-pressed="true"] {
+  color: var(--text);
+  border-color: var(--mint);
+}
+.desk label {
+  gap: 5px;
+  color: var(--muted);
+}
+.desk input[type="checkbox"] {
+  accent-color: var(--blue);
+}
+.desk input[type="search"] {
+  width: clamp(155px, 21vw, 320px);
+}
+.push,
+.book {
+  flex: 1;
+}
+.book {
+  min-height: 240px;
+}
+.desk footer {
+  padding: 11px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.desk aside {
+  color: var(--amber);
+  margin-bottom: 12px;
+}
+.desk [role="status"],
+.desk .pill {
+  font-size: 12px;
+  line-height: 18px;
+  border-radius: 5px;
+  padding: 3px 9px;
+  color: var(--muted);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-weight: 600;
+}
+.desk [role="status"].ok,
+.desk .buy,
+.desk [data-state="Filled"] {
+  color: var(--mint);
+}
+.desk .sell,
+.desk [data-state="Rejected"] {
+  color: var(--rose);
+}
+.desk [role="status"].demo,
+.desk [role="status"].warn,
+.desk [data-state="New"] {
+  color: var(--amber);
+}
+.desk [data-state="Working"] {
+  color: var(--blue);
+}
+.fill {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+.fill progress {
+  width: 55%;
+  height: 6px;
+  border: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  accent-color: var(--blue);
+}
+.fill progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.fill progress::-webkit-progress-value {
+  background: var(--blue);
+}
+@media (max-width: 700px) {
+  .desk main {
+    padding: 0 9px;
+    height: calc(100dvh - 108px);
+  }
+  .desk nav {
+    padding: 0 8px;
+  }
+  .desk b {
+    width: 100%;
+    padding-top: 8px;
+  }
+  .toolbar .push {
+    flex-basis: 100%;
+  }
+  .desk nav button {
+    padding: 5px;
+  }
+  .desk footer {
+    gap: 6px;
+  }
+}
+.desk .ag-cell-data-changed {
+  background-color: #95642055 !important;
+}
