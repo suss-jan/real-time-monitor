@@ -37,28 +37,28 @@ export function OrderBlotter() {
   const loading = status === "Connecting" || status === "Loading";
   const error = status === "Failed" || status === "Disconnected";
 
-  // Start one connection per grid so incoming orders always have a destination.
+  // Connect when the grid is ready
   useEffect(() => {
     if (!grid) return;
     const connection = connectOrders((rows, replace) => {
       if (grid.isDestroyed()) return;
       if (replace) {
-        // A snapshot replaces the entire grid, including rows removed at the source.
+        // Replace all rows from the snapshot
         grid.setGridOption("rowData", rows);
         setCount(rows.length);
       } else {
-        // Use the composite key to distinguish new orders from updates.
+        // Insert new orders and update existing rows
         const changes = splitChanges(rows, (key) => !!grid.getRowNode(key));
         grid.applyTransaction(changes);
 
-        // Only newly added rows increase the total, even when a filter is active.
+        // Count newly added orders
         setCount((n) => n + changes.add.length);
       }
       setStamp(new Date().toLocaleTimeString());
     }, setStatus);
     feed.current = connection;
 
-    // Stop the old connection when React unmounts or replaces this grid.
+    // Close the connection on cleanup
     return () => {
       feed.current = null;
       connection.close();

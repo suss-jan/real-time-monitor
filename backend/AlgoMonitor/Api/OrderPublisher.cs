@@ -10,6 +10,7 @@ public sealed class OrderPublisher(IHubContext<OrdersHub> hub, ILogger<OrderPubl
         if (update is null) return;
         try
         {
+            // Notify clients to reload the snapshot
             if (update.IsReset)
             {
                 await hub.Clients.All.SendAsync("OrdersReset",
@@ -17,13 +18,16 @@ public sealed class OrderPublisher(IHubContext<OrdersHub> hub, ILogger<OrderPubl
                 return;
             }
 
+            // Map the current states to grid rows
             var orders = update.Changes.Select(c => OrderRow.From(c.Current)).ToArray();
+
+            // Broadcast changed orders
             await hub.Clients.All.SendAsync("OrdersChanged",
                 new { update.InstanceId, update.Version, orders }, token);
         }
         catch (Exception ex) when (!token.IsCancellationRequested)
         {
-            // The source cursor has already advanced. Never retry ingestion for a delivery failure.
+            // Log the delivery failure
             logger.LogWarning(ex, "Broadcast failed for order version {Version}", update.Version);
         }
     }

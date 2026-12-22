@@ -8,45 +8,49 @@ export type Status =
   "Connecting" | "Loading" | "Live" | "Disconnected" | "Failed";
 
 export function actionFor(current: Stamp, next: Stamp, reset: boolean) {
-  // A restarted backend can reuse version numbers. Check the store identity first.
+  // Validate the backend instance
   if (current.instanceId !== next.instanceId) return "reload";
 
-  // A snapshot may already include some messages received while it was loading.
+  // Ignore duplicate or outdated updates
   if (next.version <= current.version) return "ignore";
 
-  // A reset or a missing version means we need a fresh snapshot.
-  return reset || next.version !== current.version + 1 ? "reload" : "apply";
+  // Detect resets and version gaps
+  if (reset || next.version !== current.version + 1) return "reload";
+
+  // Apply the next consecutive update
+  return "apply";
 }
 
 export function connectOrders(
   display: (rows: OrderRow[], replace: boolean) => void,
   status: (state: Status) => void,
 ) {
+  // Build the SignalR connection
   const hub = new HubConnectionBuilder()
     .withUrl("/hubs/orders")
     .withAutomaticReconnect()
     .build();
 
-  // Track the last version displayed by this grid.
+  // Track the grid version and pending updates
   let current: Stamp | undefined;
   let pending: Message[] = [];
   let loading = false;
   let closed = false;
 
-  // Invalidate unfinished requests when the connection changes.
+  // Track the active refresh attempt
   let generation = 0;
 
   function receive(message: Message) {
     if (closed) return;
 
-    // Keep incoming messages in arrival order until the snapshot is ready.
+    // Buffer updates during snapshot loading
     if (loading) {
       pending.push(message);
       return;
     }
     if (!current) return;
 
-    // OrdersReset carries a version but no orders.
+    // Choose how to handle the message
     const action = actionFor(current, message, !message.orders);
     if (action === "ignore") return;
     if (action === "reload") {
@@ -54,7 +58,7 @@ export function connectOrders(
       return;
     }
 
-    // Advance the version only after the grid accepts the rows.
+    // Apply the update and advance the version
     try {
       display(parseOrders(message.orders), false);
       current = { instanceId: message.instanceId, version: message.version };
@@ -66,20 +70,20 @@ export function connectOrders(
   async function refresh() {
     if (closed || loading) return;
 
-    // Start a new snapshot request with an empty buffer.
+    // Prepare the snapshot request
     const attempt = ++generation;
     loading = true;
     pending = [];
     current = undefined;
     try {
-      // Connect first so changes during the HTTP request reach the buffer.
+      // Connect to SignalR
       if (hub.state === HubConnectionState.Disconnected) {
         status("Connecting");
         await hub.start();
       }
       if (attempt !== generation) return;
 
-      // Fetch the full list and its matching version in one response.
+      // Fetch the versioned snapshot
       status("Loading");
       const response = await fetch("/api/orders/snapshot", {
         cache: "no-store",
@@ -87,17 +91,17 @@ export function connectOrders(
       });
       if (!response.ok) throw Error("Snapshot unavailable");
       const snapshot: Message = await response.json();
-      // Discard a late response if the connection changed during the request.
+      // Discard outdated responses
       if (attempt !== generation) return;
 
       if (!snapshot.instanceId || !Number.isSafeInteger(snapshot.version))
         throw Error("Invalid snapshot");
 
-      // Replace all rows, including any removed during reconciliation.
+      // Replace the grid rows
       display(parseOrders(snapshot.orders), true);
       current = { instanceId: snapshot.instanceId, version: snapshot.version };
 
-      // Replay newer messages. A gap starts another refresh and ends this replay.
+      // Replay buffered updates
       const buffered = pending;
       pending = [];
       loading = false;
@@ -114,6 +118,7 @@ export function connectOrders(
     }
   }
 
+  // Clear pending work after disconnection
   function disconnect() {
     generation++;
     current = undefined;
@@ -122,19 +127,20 @@ export function connectOrders(
     if (!closed) status("Disconnected");
   }
 
-  // Register both handlers before starting the connection.
+  // Register order events
   hub.on("OrdersChanged", receive);
   hub.on("OrdersReset", receive);
 
-  // After a disconnect, load a fresh snapshot to catch up.
+  // Handle connection changes
   hub.onreconnecting(disconnect);
   hub.onclose(disconnect);
   hub.onreconnected(() => refresh());
 
-  // Start automatically when the grid is ready.
+  // Start the initial refresh
   void refresh();
   return {
     refresh,
+    // Stop the feed on cleanup
     close() {
       closed = true;
       disconnect();
