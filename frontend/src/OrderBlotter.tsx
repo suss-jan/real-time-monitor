@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { AgGridReact } from "ag-grid-react";
 import { themeQuartz, type GridApi, type ColDef } from "ag-grid-community";
 import { orderKey, splitChanges, type OrderRow } from "./orderModels";
-import { connectOrders, type Status } from "./liveOrders";
+import { connectOrders, type PollHealth, type Status } from "./liveOrders";
 
 const theme = themeQuartz.withParams({
   accentColor: "#126556",
@@ -31,6 +31,7 @@ export function OrderBlotter() {
   const [grid, setGrid] = useState<GridApi<OrderRow>>();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<Status>("Connecting");
+  const [health, setHealth] = useState<PollHealth>("Checking");
   const [count, setCount] = useState(0);
   const [stamp, setStamp] = useState("");
   const feed = useRef<ReturnType<typeof connectOrders> | null>(null);
@@ -45,22 +46,27 @@ export function OrderBlotter() {
   // Connect when the grid is ready
   useEffect(() => {
     if (!grid) return;
-    const connection = connectOrders((rows, replace) => {
-      if (grid.isDestroyed()) return;
-      if (replace) {
-        // Replace all rows from the snapshot
-        grid.setGridOption("rowData", rows);
-        setCount(rows.length);
-      } else {
-        // Insert new orders and update existing rows
-        const changes = splitChanges(rows, (key) => !!grid.getRowNode(key));
-        grid.applyTransaction(changes);
+    const connection = connectOrders(
+      (rows, replace) => {
+        if (grid.isDestroyed()) return;
+        if (replace) {
+          // Replace all rows from the snapshot
+          grid.setGridOption("rowData", rows);
+          setCount(rows.length);
+        } else {
+          // Insert new orders and update existing rows
+          const changes = splitChanges(rows, (key) => !!grid.getRowNode(key));
+          grid.applyTransaction(changes);
 
-        // Count newly added orders
-        setCount((n) => n + changes.add.length);
-      }
-      setStamp(new Date().toLocaleTimeString());
-    }, setStatus);
+          // Count newly added orders
+          setCount((n) => n + changes.add.length);
+        }
+        setStamp(new Date().toLocaleTimeString());
+      },
+      setStatus,
+      undefined,
+      setHealth,
+    );
     feed.current = connection;
 
     // Close the connection on cleanup
@@ -83,6 +89,7 @@ export function OrderBlotter() {
                   ? "Requesting orders…"
                   : "No snapshot received"}
             </div>
+            <small>Poll signal · {health}</small>
           </div>
           <input
             type="search"
@@ -98,6 +105,12 @@ export function OrderBlotter() {
             {loading ? "Loading…" : "↻  Refresh"}
           </button>
         </section>
+        {status === "Live" && health === "Stale" && (
+          <p role="alert">
+            No recent poll signal. Displayed orders may be stale.
+          </p>
+        )}
+
         {(error || stale) && (
           <p role="alert">
             Live updates unavailable.{" "}

@@ -1,7 +1,9 @@
-import { retryDelaysMs } from "./connectionConfig";
+import { retryDelaysMs, staleAfterMs } from "./connectionConfig";
 import { HubConnectionBuilder, HubConnectionState } from "@microsoft/signalr";
 import { parseOrders } from "./ordersApi";
 import type { OrderRow } from "./orderModels";
+
+export type PollHealth = "Checking" | "Fresh" | "Stale";
 
 type Stamp = { instanceId: string; version: number };
 type Message = Stamp & { orders?: OrderRow[] };
@@ -31,6 +33,7 @@ export function connectOrders(
   display: (rows: OrderRow[], replace: boolean) => void,
   status: (state: Status) => void,
   delays: readonly number[] = retryDelaysMs,
+  health: (value: PollHealth) => void = () => {},
 ) {
   // Validate the retry schedule
   if (
@@ -69,9 +72,25 @@ export function connectOrders(
     retryTimer = setTimeout(() => void refresh(), delay);
   }
 
+  // Track the last successful poll signal
+  let expiry: ReturnType<typeof setTimeout> | undefined;
+
+  function watchPolling(value: PollHealth) {
+    clearTimeout(expiry);
+    health(value);
+    expiry = setTimeout(() => health("Stale"), staleAfterMs);
+  }
+
   function receive(message: Message) {
     if (closed) return;
 
+    // Count deltas, resets and idle heartbeats as successful polls
+    watchPolling("Fresh");
+
+    processMessage(message);
+  }
+
+  function processMessage(message: Message) {
     // Buffer updates during snapshot loading
     if (loading) {
       pending.push(message);
@@ -112,6 +131,10 @@ export function connectOrders(
       if (hub.state === HubConnectionState.Disconnected) {
         status(failures ? "Reconnecting" : "Connecting");
         await hub.start();
+
+        // Start the watchdog even if polling never succeeds
+        if (attempt === generation && expiry === undefined)
+          watchPolling("Checking");
       }
       if (attempt !== generation) return;
 
@@ -138,7 +161,7 @@ export function connectOrders(
       pending = [];
       loading = false;
       for (const message of buffered) {
-        receive(message);
+        processMessage(message);
         if (attempt !== generation) return;
       }
 
@@ -160,12 +183,15 @@ export function connectOrders(
 
   // Clear pending work after disconnection
   function disconnect() {
+    clearTimeout(expiry);
+    expiry = undefined;
     generation++;
     current = undefined;
     pending = [];
     loading = false;
     if (closed) return;
 
+    health("Checking");
     status("Disconnected");
     scheduleRetry();
   }
@@ -173,6 +199,9 @@ export function connectOrders(
   // Register order events
   hub.on("OrdersChanged", receive);
   hub.on("OrdersReset", receive);
+
+  // Reload if the server reports a newer version without sending the rows
+  hub.on("OrdersHeartbeat", receive);
 
   // Handle connection changes
   hub.onclose(disconnect);

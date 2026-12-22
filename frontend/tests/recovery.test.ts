@@ -93,3 +93,39 @@ test("retry a failed snapshot on the same connection and cancel retries on clean
   await vi.advanceTimersByTimeAsync(500);
   expect(hub.start).toHaveBeenCalledTimes(1);
 });
+
+test("flag a silent feed and recover on an idle heartbeat", async () => {
+  const health = vi.fn();
+  const feed = connectOrders(display, status, [100], health);
+  await vi.advanceTimersByTimeAsync(0);
+
+  // Confirm polling without changing rows
+  const pulse = hub.on.mock.calls.find(
+    ([event]) => event === "OrdersHeartbeat",
+  )![1];
+  pulse({ instanceId: "a", version: 1 });
+  expect(health).toHaveBeenLastCalledWith("Fresh");
+
+  // Expire the last successful poll
+  await vi.advanceTimersByTimeAsync(15000);
+  expect(health).toHaveBeenLastCalledWith("Stale");
+
+  // A manual snapshot alone cannot prove polling resumed
+  await feed.refresh();
+  expect(health).toHaveBeenLastCalledWith("Stale");
+  pulse({ instanceId: "a", version: 1 });
+  expect(health).toHaveBeenLastCalledWith("Fresh");
+  feed.close();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test("recover a missed final update from a heartbeat during loading", async () => {
+  const feed = connectOrders(display, status);
+  const pulse = hub.on.mock.calls.find(
+    ([event]) => event === "OrdersHeartbeat",
+  )![1];
+  pulse({ instanceId: "a", version: 2 });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  feed.close();
+});

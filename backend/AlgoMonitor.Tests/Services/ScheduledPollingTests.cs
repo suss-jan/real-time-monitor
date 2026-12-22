@@ -35,9 +35,12 @@ public class ScheduledPollingTests
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSignalR();
+        services.AddSingleton<OrderStore>();
+        services.AddSingleton<TimeProvider>(clock);
+        services.AddSingleton<OrderPublisher>();
         using var provider = services.BuildServiceProvider();
-        using var service = new OrderPollingService(new PollingCoordinator(source, new OrderStore()),
-            ActivatorUtilities.CreateInstance<OrderPublisher>(provider),
+        using var service = new OrderPollingService(new PollingCoordinator(source, provider.GetRequiredService<OrderStore>()),
+            provider.GetRequiredService<OrderPublisher>(),
             Options.Create(new IngestionOptions { Reconciliation = new() { DailyTimes = ["05:00:00"] } }),
             clock, NullLogger<OrderPollingService>.Instance);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
