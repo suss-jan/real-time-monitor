@@ -14,4 +14,4 @@ Both Apply overloads return the same change list format. The single-order overlo
 - [x] 6.3 GET /api/orders/snapshot returns instanceId, version and orders captured together. GET /api/orders retains its original array response.
 - [x] 6.4 Development SignalR hub at /hubs/orders. Test the JSON handshake with dotnet test --filter OrdersHubTests.
 - [x] 6.5 OrdersChanged carries instanceId, version and changed orders. OrdersReset carries instanceId and version. Reload the REST snapshot after reset. The sequential writer awaits publishing after committing the cursor. Delivery is best effort.
-- [ ] 6.6 Connect React and buffer updates during snapshot loading.
+- [x] 6.6 Connect React and buffer updates during snapshot loading.
