@@ -16,4 +16,5 @@ Both Apply overloads return the same change list format. The single-order overlo
 - [x] 6.5 OrdersChanged carries instanceId, version and changed orders. OrdersReset carries instanceId and version. Reload the REST snapshot after reset. The sequential writer awaits publishing after committing the cursor. Delivery is best effort.
 - [x] 6.6 Connect React and buffer updates during snapshot loading.
 - [x] 6.7 AG Grid replaces snapshots and applies transactions by server and target ID. Run npm ci, npm test and npm run dev in frontend with the development backend listening on port 5000. Live indicates connection status only.
-- [ ] 6.8 Exercise disconnects, missed messages and recovery.
+- [x] 6.8 Retry offline startup, dropped connections and snapshot failures. Keep stale rows visible and reload after reconnect. Configure delays in frontend/src/connectionConfig.ts. The last delay repeats until recovery.
+- [ ] 6.9 Monitor source freshness and detect missed final messages.

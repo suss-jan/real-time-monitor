@@ -1,3 +1,4 @@
+import { retryDelaysMs } from "./connectionConfig";
 import { HubConnectionBuilder, HubConnectionState } from "@microsoft/signalr";
 import { parseOrders } from "./ordersApi";
 import type { OrderRow } from "./orderModels";
@@ -5,7 +6,12 @@ import type { OrderRow } from "./orderModels";
 type Stamp = { instanceId: string; version: number };
 type Message = Stamp & { orders?: OrderRow[] };
 export type Status =
-  "Connecting" | "Loading" | "Live" | "Disconnected" | "Failed";
+  | "Connecting"
+  | "Loading"
+  | "Live"
+  | "Disconnected"
+  | "Reconnecting"
+  | "Failed";
 
 export function actionFor(current: Stamp, next: Stamp, reset: boolean) {
   // Validate the backend instance
@@ -24,12 +30,17 @@ export function actionFor(current: Stamp, next: Stamp, reset: boolean) {
 export function connectOrders(
   display: (rows: OrderRow[], replace: boolean) => void,
   status: (state: Status) => void,
+  delays: readonly number[] = retryDelaysMs,
 ) {
+  // Validate the retry schedule
+  if (
+    !delays.length ||
+    delays.some((ms) => !Number.isSafeInteger(ms) || ms < 1 || ms > 2147483647)
+  )
+    throw Error("Invalid retry delays");
+
   // Build the SignalR connection
-  const hub = new HubConnectionBuilder()
-    .withUrl("/hubs/orders")
-    .withAutomaticReconnect()
-    .build();
+  const hub = new HubConnectionBuilder().withUrl("/hubs/orders").build();
 
   // Track the grid version and pending updates
   let current: Stamp | undefined;
@@ -39,6 +50,24 @@ export function connectOrders(
 
   // Track the active refresh attempt
   let generation = 0;
+
+  // Share one retry timer across connection and snapshot failures
+  let failures = 0;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function cancelRetry() {
+    clearTimeout(retryTimer);
+    retryTimer = undefined;
+  }
+
+  function scheduleRetry() {
+    if (closed || retryTimer !== undefined) return;
+
+    // Repeat the last delay during longer outages
+    const delay = delays[Math.min(failures, delays.length - 1)];
+    failures++;
+    retryTimer = setTimeout(() => void refresh(), delay);
+  }
 
   function receive(message: Message) {
     if (closed) return;
@@ -70,6 +99,9 @@ export function connectOrders(
   async function refresh() {
     if (closed || loading) return;
 
+    // Let manual refresh take over any scheduled retry
+    cancelRetry();
+
     // Prepare the snapshot request
     const attempt = ++generation;
     loading = true;
@@ -78,7 +110,7 @@ export function connectOrders(
     try {
       // Connect to SignalR
       if (hub.state === HubConnectionState.Disconnected) {
-        status("Connecting");
+        status(failures ? "Reconnecting" : "Connecting");
         await hub.start();
       }
       if (attempt !== generation) return;
@@ -109,12 +141,20 @@ export function connectOrders(
         receive(message);
         if (attempt !== generation) return;
       }
+
+      // Reset the delay after a complete recovery
+      failures = 0;
       status("Live");
     } catch {
       if (attempt !== generation) return;
       loading = false;
       pending = [];
-      status("Failed");
+      status(
+        hub.state === HubConnectionState.Disconnected
+          ? "Disconnected"
+          : "Failed",
+      );
+      scheduleRetry();
     }
   }
 
@@ -124,7 +164,10 @@ export function connectOrders(
     current = undefined;
     pending = [];
     loading = false;
-    if (!closed) status("Disconnected");
+    if (closed) return;
+
+    status("Disconnected");
+    scheduleRetry();
   }
 
   // Register order events
@@ -132,9 +175,7 @@ export function connectOrders(
   hub.on("OrdersReset", receive);
 
   // Handle connection changes
-  hub.onreconnecting(disconnect);
   hub.onclose(disconnect);
-  hub.onreconnected(() => refresh());
 
   // Start the initial refresh
   void refresh();
@@ -143,6 +184,7 @@ export function connectOrders(
     // Stop the feed on cleanup
     close() {
       closed = true;
+      cancelRetry();
       disconnect();
       void hub.stop();
     },

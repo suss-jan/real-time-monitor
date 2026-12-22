@@ -35,7 +35,12 @@ export function OrderBlotter() {
   const [stamp, setStamp] = useState("");
   const feed = useRef<ReturnType<typeof connectOrders> | null>(null);
   const loading = status === "Connecting" || status === "Loading";
-  const error = status === "Failed" || status === "Disconnected";
+  // Keep existing rows visible during recovery
+  const error =
+    status === "Failed" ||
+    status === "Disconnected" ||
+    status === "Reconnecting";
+  const stale = !!stamp && status !== "Live";
 
   // Connect when the grid is ready
   useEffect(() => {
@@ -87,17 +92,17 @@ export function OrderBlotter() {
             onChange={(e) => setQuery(e.target.value)}
           />
           <button
-            disabled={loading}
+            disabled={loading || status === "Reconnecting"}
             onClick={() => void feed.current?.refresh()}
           >
             {loading ? "Loading…" : "↻  Refresh"}
           </button>
         </section>
-        {error && (
+        {(error || stale) && (
           <p role="alert">
             Live updates unavailable.{" "}
             {stamp ? "Displayed orders may be stale. " : ""}
-            Check the backend and retry.
+            Waiting for a fresh snapshot.
           </p>
         )}
         <div className="grid">
