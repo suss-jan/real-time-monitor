@@ -1,6 +1,6 @@
-import type { DeskRow } from "./orderModels";
+import type { OrderRow } from "./orderModels";
 // Only the explicitly selected layout preview uses synthetic enrichment.
-export function sampleRows(): DeskRow[] {
+export function sampleRows(): OrderRow[] {
   const symbols = [
     "NVDA",
     "0700.HK",

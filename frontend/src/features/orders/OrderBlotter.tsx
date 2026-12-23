@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AgGridReact } from "ag-grid-react";
 import { themeQuartz, colorSchemeDark, type GridApi } from "ag-grid-community";
-import { orderKey, splitChanges, type DeskRow } from "./orderModels";
+import { orderKey, splitChanges, type OrderRow } from "./orderModels";
 import {
   connectOrders,
   type PollHealth,
@@ -43,7 +43,7 @@ export function OrderBlotter({
   sample: boolean;
   light: boolean;
 }) {
-  const [grid, setGrid] = useState<GridApi<DeskRow>>();
+  const [grid, setGrid] = useState<GridApi<OrderRow>>();
   const [status, setStatus] = useState<Status>("Connecting");
   const [health, setHealth] = useState<PollHealth>("Checking");
   const [stamp, setStamp] = useState("");
@@ -126,7 +126,7 @@ export function OrderBlotter({
         </aside>
       )}
       <div className="book">
-        <AgGridReact<DeskRow>
+        <AgGridReact<OrderRow>
           theme={light ? base : dark}
           columnDefs={defs}
           defaultColDef={defaults}

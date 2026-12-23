@@ -4,7 +4,16 @@ export type OrderRow = {
   tradingDate: string;
   sourceTime: string;
   state: string;
+
+  // Enrichment can be absent on live rows.
+  symbol?: string;
+  side?: string;
+  strategy?: string;
+  client?: string;
+  market?: string;
+  filledPct?: number;
 };
+
 export const orderKey = (row: OrderRow) => row.serverId + ":" + row.targetId;
 
 export function splitChanges(
@@ -19,12 +28,3 @@ export function splitChanges(
   }
   return { add, update };
 }
-
-export type DeskRow = OrderRow & {
-  symbol?: string;
-  side?: string;
-  strategy?: string;
-  client?: string;
-  market?: string;
-  filledPct?: number;
-};

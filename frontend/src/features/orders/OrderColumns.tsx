@@ -1,8 +1,8 @@
 import type { ColDef } from "ag-grid-community";
 import { ProgressBar } from "@/components/ProgressBar";
-import type { DeskRow } from "./orderModels";
-export function columns(advanced: boolean, sample: boolean): ColDef<DeskRow>[] {
-  const identity: ColDef<DeskRow>[] = [
+import type { OrderRow } from "./orderModels";
+export function columns(advanced: boolean, sample: boolean): ColDef<OrderRow>[] {
+  const identity: ColDef<OrderRow>[] = [
     { field: "targetId", headerName: "Order ID", sort: "asc", minWidth: 110 },
     {
       field: "state",
@@ -15,7 +15,7 @@ export function columns(advanced: boolean, sample: boolean): ColDef<DeskRow>[] {
         ),
     },
   ];
-  const details: ColDef<DeskRow>[] = [
+  const details: ColDef<OrderRow>[] = [
     { field: "symbol" },
     {
       field: "side",
@@ -33,7 +33,7 @@ export function columns(advanced: boolean, sample: boolean): ColDef<DeskRow>[] {
       flex: 1.5,
     },
   ];
-  const metadata: ColDef<DeskRow>[] = [
+  const metadata: ColDef<OrderRow>[] = [
     { field: "serverId", headerName: "Server ID" },
     { field: "tradingDate", minWidth: 135 },
     { field: "sourceTime", minWidth: 135 },
