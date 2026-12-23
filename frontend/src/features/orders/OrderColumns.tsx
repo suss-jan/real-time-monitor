@@ -1,7 +1,7 @@
 import type { ColDef } from "ag-grid-community";
 import { ProgressBar } from "@/components/ProgressBar";
 import type { OrderRow } from "./orderModels";
-export function columns(advanced: boolean, sample: boolean): ColDef<OrderRow>[] {
+export function columns(advanced: boolean): ColDef<OrderRow>[] {
   const identity: ColDef<OrderRow>[] = [
     { field: "targetId", headerName: "Order ID", sort: "asc", minWidth: 110 },
     {
@@ -40,7 +40,7 @@ export function columns(advanced: boolean, sample: boolean): ColDef<OrderRow>[] 
   ];
   return [
     ...identity,
-    ...(sample || advanced ? details : []),
-    ...(!sample || advanced ? metadata : []),
+    ...(advanced ? details : []),
+    ...metadata,
   ];
 }

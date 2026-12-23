@@ -1,5 +1,4 @@
 type Props = {
-  sample: boolean;
   status: string;
   count: number;
   stale: boolean;
@@ -13,7 +12,6 @@ type Props = {
   refresh: () => void;
 };
 export function OrderToolbar({
-  sample,
   status,
   count,
   stale,
@@ -29,8 +27,8 @@ export function OrderToolbar({
   return (
     <div className="toolbar">
       <h1>Orders</h1>
-      <span role="status" className={sample ? "demo" : stale ? "warn" : "ok"}>
-        {sample ? "Sample" : status} · {count} orders
+      <span role="status" className={stale ? "warn" : "ok"}>
+        {status} · {count} orders
       </span>
       <div className="push" />
       <input
@@ -58,11 +56,9 @@ export function OrderToolbar({
         />{" "}
         Advanced
       </label>
-      {!sample && (
-        <button disabled={loading} onClick={refresh}>
-          ↻ Refresh
-        </button>
-      )}
+      <button disabled={loading} onClick={refresh}>
+        ↻ Refresh
+      </button>
     </div>
   );
 }

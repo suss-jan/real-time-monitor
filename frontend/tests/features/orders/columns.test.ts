@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { columns } from "@/features/orders/OrderColumns";
 
 it("keeps the live default aligned with the five source fields", () => {
-  expect(columns(false, false).map((c) => c.field)).toEqual([
+  expect(columns(false).map((c) => c.field)).toEqual([
     "targetId",
     "state",
     "serverId",
@@ -11,11 +11,10 @@ it("keeps the live default aligned with the five source fields", () => {
   ]);
 });
 
-it("includes enrichment only when requested or previewing the layout", () => {
-  for (const sample of [false, true]) {
-    const fields = columns(true, sample).map((c) => c.field);
-    expect(fields).toContain("filledPct");
-    expect(new Set(fields).size).toBe(fields.length);
-  }
-  expect(columns(false, true).map((c) => c.field)).toContain("symbol");
+it("adds optional fields and retains live metadata in advanced mode", () => {
+  const fields = columns(true).map((c) => c.field);
+  expect(fields).toContain("filledPct");
+  expect(fields).toContain("symbol");
+  expect(fields).toContain("sourceTime");
+  expect(new Set(fields).size).toBe(fields.length);
 });
