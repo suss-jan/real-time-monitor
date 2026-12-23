@@ -1,0 +1,18 @@
+body {
+  margin: 0;
+}
+button,
+select {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+b {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+}
+i {
+  font-style: normal;
+}

@@ -19,3 +19,12 @@ export function splitChanges(
   }
   return { add, update };
 }
+
+export type DeskRow = OrderRow & {
+  symbol?: string;
+  side?: string;
+  strategy?: string;
+  client?: string;
+  market?: string;
+  filledPct?: number;
+};

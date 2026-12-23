@@ -1,6 +1,6 @@
 import { expect, test, vi, afterEach } from "vitest";
-import { parseOrders, fetchOrders } from "../src/ordersApi";
-import { orderKey } from "../src/orderModels";
+import { parseOrders, fetchOrders } from "@/infrastructure/ordersApi";
+import { orderKey } from "@/features/orders/orderModels";
 const order = {
   serverId: 1,
   targetId: 1001,

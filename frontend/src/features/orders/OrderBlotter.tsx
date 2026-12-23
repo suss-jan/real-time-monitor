@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AgGridReact } from "ag-grid-react";
+import { themeQuartz, colorSchemeDark, type GridApi } from "ag-grid-community";
+import { orderKey, splitChanges, type DeskRow } from "./orderModels";
 import {
-  themeQuartz,
-  colorSchemeDark,
-  type ColDef,
-  type GridApi,
-} from "ag-grid-community";
-import { orderKey, splitChanges } from "./orderModels";
-import { connectOrders, type PollHealth, type Status } from "./liveOrders";
-import { sampleRows, type DeskRow } from "./deskRows";
-import "./desk.css";
+  connectOrders,
+  type PollHealth,
+  type Status,
+} from "@/infrastructure/liveOrders";
+
+import { sampleRows } from "./sampleOrders";
+import { columns } from "./OrderColumns";
+import { OrderToolbar } from "./OrderToolbar";
 
 const base = themeQuartz.withParams({
   accentColor: "#528cf6",
@@ -35,61 +36,13 @@ const defaults = {
   enableCellChangeFlash: true,
 };
 
-function Fill({ value }: { value?: number }) {
-  if (value == null || !Number.isFinite(value)) return null;
-  return (
-    <div className="fill">
-      <progress max={100} value={value} />
-      {value.toFixed(1)}%
-    </div>
-  );
-}
-
-function columns(advanced: boolean, sample: boolean): ColDef<DeskRow>[] {
-  const identity: ColDef<DeskRow>[] = [
-    { field: "targetId", headerName: "Order ID", sort: "asc", minWidth: 110 },
-    {
-      field: "state",
-      minWidth: 130,
-      cellRenderer: ({ value }: { value: string }) =>
-        value && (
-          <span className="pill" data-state={value}>
-            {value}
-          </span>
-        ),
-    },
-  ];
-  const details: ColDef<DeskRow>[] = [
-    { field: "symbol" },
-    {
-      field: "side",
-      cellClass: (p) =>
-        p.value === "Buy" ? "buy" : p.value === "Sell" ? "sell" : "",
-    },
-    { field: "strategy" },
-    { field: "market" },
-    { field: "client", minWidth: 160, flex: 1.5 },
-    {
-      field: "filledPct",
-      headerName: "Filled",
-      cellRenderer: Fill,
-      minWidth: 165,
-      flex: 1.5,
-    },
-  ];
-  const metadata: ColDef<DeskRow>[] = [
-    { field: "serverId", headerName: "Server ID" },
-    { field: "tradingDate", minWidth: 135 },
-    { field: "sourceTime", minWidth: 135 },
-  ];
-  return [
-    ...identity,
-    ...(sample || advanced ? details : []),
-    ...(!sample || advanced ? metadata : []),
-  ];
-}
-
-function Blotter({ sample, light }: { sample: boolean; light: boolean }) {
+export function OrderBlotter({
+  sample,
+  light,
+}: {
+  sample: boolean;
+  light: boolean;
+}) {
   const [grid, setGrid] = useState<GridApi<DeskRow>>();
   const [status, setStatus] = useState<Status>("Connecting");
   const [health, setHealth] = useState<PollHealth>("Checking");
@@ -142,46 +95,20 @@ function Blotter({ sample, light }: { sample: boolean; light: boolean }) {
   const stale = !sample && (status !== "Live" || health === "Stale");
   return (
     <main>
-      <div className="toolbar">
-        <h1>Orders</h1>
-        <span role="status" className={sample ? "demo" : stale ? "warn" : "ok"}>
-          {sample ? "Sample" : status} · {count} orders
-        </span>
-        <div className="push" />
-        <input
-          type="search"
-          placeholder="Search orders…"
-          aria-label="Search orders"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <select
-          aria-label="State"
-          value={state}
-          onChange={(e) => setState(e.target.value)}
-        >
-          <option value="">All states</option>
-          {["New", "Working", "Filled", "Cancelled", "Rejected"].map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-        <label>
-          <input
-            type="checkbox"
-            checked={advanced}
-            onChange={(e) => setAdvanced(e.target.checked)}
-          />{" "}
-          Advanced
-        </label>
-        {!sample && (
-          <button
-            disabled={loading}
-            onClick={() => void feed.current?.refresh()}
-          >
-            ↻ Refresh
-          </button>
-        )}
-      </div>
+      <OrderToolbar
+        sample={sample}
+        status={status}
+        count={count}
+        stale={stale}
+        loading={loading}
+        query={query}
+        setQuery={setQuery}
+        state={state}
+        setState={setState}
+        advanced={advanced}
+        setAdvanced={setAdvanced}
+        refresh={() => void feed.current?.refresh()}
+      />
       {sample && (
         <aside>
           Sample data only · Live updates paused. Return to Live orders to
@@ -226,30 +153,5 @@ function Blotter({ sample, light }: { sample: boolean; light: boolean }) {
         )}
       </footer>
     </main>
-  );
-}
-
-export function Desk() {
-  const [sample, setSample] = useState(false);
-  const [light, setLight] = useState(false);
-  return (
-    <div className={light ? "desk light" : "desk"}>
-      <nav>
-        <b>
-          <i>▥</i> AlgoMonitor
-        </b>
-        <button aria-pressed={!sample} onClick={() => setSample(false)}>
-          Live orders
-        </button>
-        <button aria-pressed={sample} onClick={() => setSample(true)}>
-          Sample layout
-        </button>
-        <div className="push" />
-        <button onClick={() => setLight(!light)}>
-          {light ? "☾ Dark" : "☼ Light"}
-        </button>
-      </nav>
-      <Blotter key={String(sample)} sample={sample} light={light} />
-    </div>
   );
 }

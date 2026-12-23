@@ -1,4 +1,4 @@
-import { orderKey, type OrderRow } from "./orderModels";
+import { orderKey, type OrderRow } from "@/features/orders/orderModels";
 
 export function parseOrders(data: unknown): OrderRow[] {
   if (!Array.isArray(data)) throw Error("Expected orders");

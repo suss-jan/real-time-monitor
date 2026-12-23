@@ -54,12 +54,15 @@
   margin-right: 5px;
 }
 .desk main {
+  display: flex;
+  flex-direction: column;
   height: calc(100dvh - 53px);
   min-height: 430px;
   box-sizing: border-box;
   padding: 0 20px;
 }
 .desk h1 {
+  letter-spacing: -0.6px;
   color: inherit;
   font-size: 20px;
   margin: 0;

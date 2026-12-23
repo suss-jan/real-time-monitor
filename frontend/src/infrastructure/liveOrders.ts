@@ -1,7 +1,7 @@
 import { retryDelaysMs, staleAfterMs } from "./connectionConfig";
 import { HubConnectionBuilder, HubConnectionState } from "@microsoft/signalr";
 import { parseOrders } from "./ordersApi";
-import type { OrderRow } from "./orderModels";
+import type { OrderRow } from "@/features/orders/orderModels";
 
 export type PollHealth = "Checking" | "Fresh" | "Stale";
 

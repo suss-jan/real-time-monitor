@@ -1,14 +1,4 @@
-import type { OrderRow } from "./orderModels";
-
-export type DeskRow = OrderRow & {
-  symbol?: string;
-  side?: string;
-  strategy?: string;
-  client?: string;
-  market?: string;
-  filledPct?: number;
-};
-
+import type { DeskRow } from "./orderModels";
 // Only the explicitly selected layout preview uses synthetic enrichment.
 export function sampleRows(): DeskRow[] {
   const symbols = [

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { connectOrders } from "../src/liveOrders";
+import { connectOrders } from "@/infrastructure/liveOrders";
 
 // Simulate connection events without opening a socket
 const hub = vi.hoisted(() => ({
