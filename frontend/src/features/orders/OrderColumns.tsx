@@ -9,7 +9,7 @@ export function columns(advanced: boolean): ColDef<OrderRow>[] {
       minWidth: 130,
       cellRenderer: ({ value }: { value: string }) =>
         value && (
-          <span className="pill" data-state={value}>
+          <span className="status-badge" data-state={value}>
             {value}
           </span>
         ),

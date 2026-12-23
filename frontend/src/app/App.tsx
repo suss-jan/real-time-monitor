@@ -5,12 +5,12 @@ import "@/styles/orders.css";
 export function App() {
   const [light, setLight] = useState(false);
   return (
-    <div className={light ? "desk light" : "desk"}>
+    <div className={light ? "app light" : "app"}>
       <nav>
         <b>
           <i>▥</i> AlgoMonitor
         </b>
-        <div className="push" />
+        <div className="spacer" />
         <button onClick={() => setLight(!light)}>
           {light ? "☾ Dark" : "☼ Light"}
         </button>

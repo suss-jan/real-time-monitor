@@ -104,9 +104,11 @@ export function OrderBlotter({ light }: { light: boolean }) {
           Live updates unavailable. Displayed orders may be stale.
         </aside>
       )}
-      <div className="book">
+      <div className="order-grid">
         <AgGridReact<OrderRow>
           theme={light ? base : dark}
+          cellFlashDuration={500}
+          cellFadeDuration={800}
           columnDefs={defs}
           defaultColDef={defaults}
           onGridReady={(e) => setGrid(e.api)}
@@ -123,7 +125,7 @@ export function OrderBlotter({ light }: { light: boolean }) {
         <span>
           {visible} of {count} orders shown
         </span>
-        <div className="push" />
+        <div className="spacer" />
         <span>Poll signal · {health}</span>
         <span>Last update {stamp || "—"}</span>
       </footer>

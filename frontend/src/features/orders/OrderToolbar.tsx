@@ -25,12 +25,12 @@ export function OrderToolbar({
   refresh,
 }: Props) {
   return (
-    <div className="toolbar">
+    <div className="order-toolbar">
       <h1>Orders</h1>
       <span role="status" className={stale ? "warn" : "ok"}>
         {status} · {count} orders
       </span>
-      <div className="push" />
+      <div className="spacer" />
       <input
         type="search"
         placeholder="Search orders…"

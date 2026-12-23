@@ -1,4 +1,4 @@
-.desk {
+.app {
   --bg: #0c1019;
   --surface: #141b28;
   --line: #293244;
@@ -8,6 +8,8 @@
   --rose: #ff8796;
   --blue: #8db7ff;
   --amber: #ffc76e;
+  --row-flash: #382f23;
+  --cell-flash: #604521;
   color-scheme: dark;
   background: var(--bg);
   color: var(--text);
@@ -18,7 +20,7 @@
   font-variant-numeric: tabular-nums;
   min-height: 100dvh;
 }
-.desk.light {
+.app.light {
   --bg: #f4f7fa;
   --surface: white;
   --line: #ccd6e2;
@@ -28,32 +30,34 @@
   --rose: #b62240;
   --blue: #245bbb;
   --amber: #885400;
+  --row-flash: #fffbea;
+  --cell-flash: #ffefa8;
   color-scheme: light;
 }
-.desk nav,
-.toolbar,
-.desk footer,
-.desk label,
-.fill {
+.app nav,
+.order-toolbar,
+.app footer,
+.app label,
+.progress-bar {
   display: flex;
   gap: 14px;
   align-items: center;
   flex-wrap: wrap;
 }
-.desk nav {
+.app nav {
   background: var(--surface);
   padding: 0 22px;
   border-bottom: 1px solid var(--line);
   gap: 6px;
 }
-.desk b {
+.app b {
   margin-right: 22px;
 }
-.desk i {
+.app i {
   color: var(--mint);
   margin-right: 5px;
 }
-.desk main {
+.app main {
   display: flex;
   flex-direction: column;
   height: calc(100dvh - 53px);
@@ -61,19 +65,19 @@
   box-sizing: border-box;
   padding: 0 20px;
 }
-.desk h1 {
+.app h1 {
   letter-spacing: -0.6px;
   color: inherit;
   font-size: 20px;
   margin: 0;
 }
-.toolbar {
+.order-toolbar {
   padding: 16px 0;
   gap: 10px;
 }
-.desk button,
-.desk select,
-.desk input {
+.app button,
+.app select,
+.app input {
   color: var(--text);
   font: inherit;
   border: 1px solid var(--line);
@@ -81,44 +85,44 @@
   border-radius: 5px;
   padding: 7px 11px;
 }
-.desk button:hover {
+.app button:hover {
   background: var(--line);
 }
-.desk nav button {
+.app nav button {
   color: var(--muted);
   border: 0;
   border-radius: 0;
   height: 52px;
   border-bottom: 2px solid transparent;
 }
-.desk label {
+.app label {
   gap: 5px;
   color: var(--muted);
 }
-.desk input[type="checkbox"] {
+.app input[type="checkbox"] {
   accent-color: var(--blue);
 }
-.desk input[type="search"] {
+.app input[type="search"] {
   width: clamp(155px, 21vw, 320px);
 }
-.push,
-.book {
+.spacer,
+.order-grid {
   flex: 1;
 }
-.book {
+.order-grid {
   min-height: 240px;
 }
-.desk footer {
+.app footer {
   padding: 11px 0;
   font-size: 12px;
   color: var(--muted);
 }
-.desk aside {
+.app aside {
   color: var(--amber);
   margin-bottom: 12px;
 }
-.desk [role="status"],
-.desk .pill {
+.app [role="status"],
+.app .status-badge {
   font-size: 12px;
   line-height: 18px;
   border-radius: 5px;
@@ -127,27 +131,27 @@
   background: color-mix(in srgb, currentColor 12%, transparent);
   font-weight: 600;
 }
-.desk [role="status"].ok,
-.desk .buy,
-.desk [data-state="Filled"] {
+.app [role="status"].ok,
+.app .buy,
+.app [data-state="Filled"] {
   color: var(--mint);
 }
-.desk .sell,
-.desk [data-state="Rejected"] {
+.app .sell,
+.app [data-state="Rejected"] {
   color: var(--rose);
 }
-.desk [role="status"].warn,
-.desk [data-state="New"] {
+.app [role="status"].warn,
+.app [data-state="New"] {
   color: var(--amber);
 }
-.desk [data-state="Working"] {
+.app [data-state="Working"] {
   color: var(--blue);
 }
-.fill {
+.progress-bar {
   flex-wrap: nowrap;
   justify-content: space-between;
 }
-.fill progress {
+.progress-bar progress {
   width: 55%;
   height: 6px;
   border: 0;
@@ -155,34 +159,42 @@
   overflow: hidden;
   accent-color: var(--blue);
 }
-.fill progress::-webkit-progress-bar {
+.progress-bar progress::-webkit-progress-bar {
   background: var(--line);
 }
-.fill progress::-webkit-progress-value {
+.progress-bar progress::-webkit-progress-value {
   background: var(--blue);
 }
 @media (max-width: 700px) {
-  .desk main {
+  .app main {
     padding: 0 9px;
     height: calc(100dvh - 108px);
   }
-  .desk nav {
+  .app nav {
     padding: 0 8px;
   }
-  .desk b {
+  .app b {
     width: 100%;
     padding-top: 8px;
   }
-  .toolbar .push {
+  .order-toolbar .spacer {
     flex-basis: 100%;
   }
-  .desk nav button {
+  .app nav button {
     padding: 5px;
   }
-  .desk footer {
+  .app footer {
     gap: 6px;
   }
 }
-.desk .ag-cell-data-changed {
-  background-color: #95642055 !important;
+
+/* Follow AG Grid's flash lifecycle without extra React state or timers. */
+.order-grid .ag-row:has(.ag-cell-data-changed) {
+  background-color: var(--row-flash);
+}
+.order-grid .ag-cell-data-changed {
+  background-color: var(--cell-flash) !important;
+}
+.order-grid .ag-row:has(.ag-cell-data-changed-animation):not(:has(.ag-cell-data-changed)) {
+  transition: background-color 800ms ease-out;
 }
