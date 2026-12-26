@@ -1,48 +1,57 @@
-# Real-time Monitor · snapshot review
+# Real-time Monitor
 
-Standalone educational example with fictional orders. This branch starts from main.
-It has its own HTTP contract and layout. Keep it separate from integrated-testing.
-No source database, credentials or private integrations are included.
+A local demo that shows orders updating live in the browser. All data is fictional.
 
-## Review map
+## How it works
 
-| Status | Files | What to review |
-| --- | --- | --- |
-| Reference | [IngestionOptions](backend/AlgoMonitor/Configuration/IngestionOptions.cs), [Program](backend/AlgoMonitor/Program.cs) | One nested settings object, registered directly at startup |
-| Reference | [Polling service](backend/AlgoMonitor/Services/OrderPollingService.cs), [schedule](backend/AlgoMonitor/Services/ReconciliationSchedule.cs) | Sequential reads, daily replacement, five-second retry for handled reconciliation errors |
-| Compare manually | [Coordinator](backend/AlgoMonitor/Application/PollingCoordinator.cs), [store](backend/AlgoMonitor/Application/OrderStore.cs), [source](backend/AlgoMonitor/Application/Ports/IOrderSource.cs) | Reconstructed signatures, cursor advancement, ordering and single-writer assumptions |
-| Compare manually | [Adapter](backend/AlgoMonitor/Infrastructure/Adapters/SqliteOrderAdapter.cs), [models](backend/AlgoMonitor/Domain/OrderModels.cs) | Integer sequence, ISO date, milliseconds since midnight, composite key and empty state |
-| Reference | [Tests](backend/AlgoMonitor.Tests), [React](frontend/src), [simulator](simulator) | REST snapshots and SignalR updates |
-| Supply locally | data/simulator.db, local environment settings | Use fictional data only. Keep local files outside Git. |
-
-## Run locally
-
-Requires .NET 10 SDK and Node 22.12+ or 24. From the root run
-`dotnet test backend/AlgoMonitor.slnx`. The tests create temporary databases.
-
-For a browser demo run `cd simulator && uv run simulator normal` in a separate terminal. See the [control panel guide](simulator/README.md).
-
-Alternatively, create a fresh data/simulator.db in a local data directory.
-Use an SQLite editor to execute this example once in that empty file.
-
-```sql
-CREATE TABLE target_state (
-    seq INTEGER PRIMARY KEY, date TEXT NOT NULL, time INTEGER NOT NULL,
-    id_server INTEGER NOT NULL, id_target INTEGER NOT NULL, state TEXT
-);
-INSERT INTO target_state(date,time,id_server,id_target,state) VALUES
-('2026-12-16',34200000,1,1001,'New'),
-('2026-12-16',34201000,1,1001,'Filled'),
-('2026-12-16',34202000,1,1002,'Working');
+```
+simulator  ->  SQLite file  ->  backend  ->  browser
+(Python)       (data/)          (.NET)       (React)
 ```
 
-In Git Bash from the root run
-`DOTNET_ENVIRONMENT=Development dotnet run --project backend/AlgoMonitor --no-launch-profile --urls http://127.0.0.1:5000`.
-In a second terminal run `cd frontend && npm ci && npm test && npm run build && npm run dev`.
-Open the Vite URL. GET /api/orders returns two orders for the manual SQL fixture.
+1. The **simulator** writes order events to a table called `target_state`.
+2. The **backend** reads new events every half second and keeps the latest state of each order in memory.
+3. The **browser** loads all orders once, then receives only the changes.
+
+## Run it
+
+You need Python 3.11+, uv, the .NET 10 SDK, and Node 22.12+ or 24.
+
+```bash
+python run_monitor.py        # start everything, Ctrl+C to stop
+python run_monitor.py test   # run the Python, .NET and frontend tests, then build the frontend
+```
+
+Then:
+
+1. Open the simulator at http://127.0.0.1:8088, choose **Trading session** and press **Run scenario**.
+2. Watch the orders at http://127.0.0.1:5173. An empty database ends with 120 orders: 60 Filled and 60 Working.
+
+Runs add to `data/studio.db`. To start clean, stop everything and move that file, and any `studio.db-*` files beside it, elsewhere.
+
+## Where things are
+
+| Folder | What it does | Start reading at |
+| --- | --- | --- |
+| `simulator/studio` | Simulator page opened by `run_monitor.py` | [panel.py](simulator/studio/panel.py) for the page, [engine.py](simulator/studio/engine.py) for the data |
+| `simulator/src` | Older simulator: command line and its own page. The browser tests still use it | [main.py](simulator/src/simulator/main.py) |
+| `backend/AlgoMonitor` | Reads events, stores orders, sends updates | [OrderPollingService.cs](backend/AlgoMonitor/Services/OrderPollingService.cs) |
+| `backend/KdbPreview` | Experimental KDB reader, never tested against a real KDB | [its README](backend/KdbPreview/README.md) |
+| `frontend/src` | Order screen | [OrderBlotter.tsx](frontend/src/features/orders/OrderBlotter.tsx) |
+
+One update passes through these backend files in order:
+[SqliteOrderAdapter](backend/AlgoMonitor/Infrastructure/Adapters/SqliteOrderAdapter.cs) reads it,
+[PollingCoordinator](backend/AlgoMonitor/Application/PollingCoordinator.cs) remembers how far it has read,
+[OrderStore](backend/AlgoMonitor/Application/OrderStore.cs) keeps the latest state, and
+[OrderPublisher](backend/AlgoMonitor/Api/OrderPublisher.cs) sends it to the browser.
+[liveOrders.ts](frontend/src/infrastructure/liveOrders.ts) receives it.
+
+## More detail
+
+- [Known problems and planned work](docs/known-problems.md)
+- [How live updates work](docs/live-updates.md)
+- [Simulator guide](simulator/README.md) and [frontend guide](frontend/README.md)
 
 ## Limits
 
-Use only on localhost. The API has no authentication. The sample 05:00 Hong Kong schedule assumes daily cleanup finishes earlier.
-A null cursor requires a complete snapshot. Unexpected resets can leave stale rows until reconciliation.
-Ordinary polling exceptions propagate. Refresh reads the current store. It cannot force a source reload.
+Use it only on your own computer. The API has no login.
