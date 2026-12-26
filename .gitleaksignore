@@ -1,0 +1,3 @@
+# Accepted findings, one exact fingerprint each. Say why, and never add a live secret here: revoke it instead.
+# A file checksum in an integrity manifest, mistaken for a key because the file name contains "Api".
+69f6243a5656177f48d417a9a7864f07775a7b61:manifest.json:generic-api-key:24
