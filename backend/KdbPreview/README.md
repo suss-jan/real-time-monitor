@@ -1,0 +1,8 @@
+# KDB preview (experimental)
+
+For an approved non-production loopback q IPC listener only. KdbSharp 0.3.0 is a third-party experimental dependency without TLS in this setup. Review it before restoring packages. The preview accepts no remote host, never starts the simulator, and issues only a fixed read query. The web routes are unauthenticated development routes. Use synthetic or approved test data only. No credentials in source, Git or command arguments.
+
+- Set KDB_LOCAL_PORT to the local q port. If necessary supply KDB_USER and KDB_PASSWORD through your approved process environment. Do not put them in Vite variables. Never expose a remote q service to enable this demo.
+- Run `python run_monitor.py probe` for a single read. After building you can run `python backend/KdbPreview/check_ipc.py` for a standalone fake IPC round trip. The fixture does not evaluate q.
+- Run `python run_monitor.py kdb` only after the probe succeeds. It uses the same IOrderSource, coordinator, store, poller, publisher and browser contract through an independent preview host. Poll interval is two seconds. No automatic fallback.
+- Requires an unkeyed append-only target_state with q date, time, two int IDs and symbol state. Requires raw read-query permission and .j.j. An endpoint that only accepts a named q function requires a different query. The offset is a row count within one stable session. More than 10,000 events per read fails closed. Stop and restart after any source reset, deletion, reordering or trading-day boundary. No reset detection, durable cursor or connection reuse. Do not use on a production feed. Verify q syntax, date and time types, authentication and local access with the database owner. No live KDB verification yet.

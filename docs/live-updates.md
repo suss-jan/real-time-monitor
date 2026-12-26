@@ -1,5 +1,7 @@
 # Live updates
 
+Build notes for how changes travel from the backend to the browser.
+
 ## 6.1 · OrderStore changes
 
 Apply returns one change per order whose final state differs from its state before the batch. Previous is null for new orders. Current contains the final accepted state. Stale rows and duplicates produce no changes. Equal timestamps follow arrival order. Replace continues to rebuild the full snapshot.
@@ -16,12 +18,12 @@ Both Apply overloads return the same change list format. The single-order overlo
 - [x] 6.5 OrdersChanged carries instanceId, version and changed orders. OrdersReset carries instanceId and version. Reload the REST snapshot after reset. The sequential writer awaits publishing after committing the cursor. Delivery is best effort.
 - [x] 6.6 Connect React and buffer updates during snapshot loading.
 - [x] 6.7 AG Grid replaces snapshots and applies transactions by server and target ID. Run npm ci, npm test and npm run dev in frontend with the development backend listening on port 5000. Live indicates connection status only.
-- [x] 6.8 Retry offline startup, dropped connections and snapshot failures. Keep stale rows visible and reload after reconnect. Configure delays in frontend/src/connectionConfig.ts. The last delay repeats until recovery.
+- [x] 6.8 Retry offline startup, dropped connections and snapshot failures. Keep stale rows visible and reload after reconnect. Configure delays in frontend/src/infrastructure/connectionConfig.ts. The last delay repeats until recovery.
 - [x] 6.9 Every successful polling cycle must call PublishAsync, including null updates. Idle polls send OrdersHeartbeat at most once every five seconds. A newer version triggers snapshot recovery. After 15 seconds of silence the grid flags stale rows. Set staleAfterMs above the polling and heartbeat intervals. This measures delivery of poll signals, not upstream source completeness.
 
 ## 6.10 · Simulator and browser baseline
 
-[Simulator setup and test commands](simulator/README.md)
+[Simulator setup and test commands](../simulator/README.md)
 
 The CLI, local control panel and Playwright baseline share the same replay engine.
 The performance scenario commits 20 batches of 500 events. Expected final counts

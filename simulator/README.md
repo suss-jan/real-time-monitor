@@ -1,5 +1,20 @@
 # Order simulator
 
+There are two simulators. `python run_monitor.py` opens the **studio** page. The **original** command line and page are still used by the browser tests. Both use port 8088, so run one at a time.
+
+## Studio
+
+Code: `studio/`. It writes to `data/studio.db`.
+
+- **Generate:** Use Generate with simulator/studio/target_state.csv or upload a field,type CSV. Required fields are date/d, time/t, id_server/i, id_target/i and state/s. Optional make/i and leave/i. Extra lowercase identifiers support d,t,i,j,s,f,b. Types are synthetic examples, not general q schema conversion. Keep each column type stable between runs.
+- **Replay:** Replay uses existing YAML file cases, or upload UTF-8 CSV with the five required column names, ISO dates and times or milliseconds since midnight. Each file represents one intraday stream. Fixed interval respects batch size. Original speed uses single events and nonnegative time differences. Fresh IDs are allocated per repeat. Preview shows source IDs before remapping. Run settings are temporary. XLSX worksheet selection requires openpyxl in simulator/.venv, e.g. from simulator run `uv pip install openpyxl`. Use trusted workbooks with date in the first column and cached values. The upload limit is 10 MB. Generation and parsing currently materialise the input in memory.
+
+The generated `make` and `leave` quantities are synthetic.
+
+## Original simulator
+
+Code: `src/simulator/`. It writes to `data/simulator.db`.
+
 Run from this directory in Git Bash with uv and Python 3.11+.
 
 ```bash
@@ -16,7 +31,7 @@ connection. Stop interrupts the wait between commits. Committed rows remain.
 One panel process shares one worker across tabs. Run only one writer at a time,
 including the CLI. The monitoring app can read the database while you replay.
 
-## Configuration
+### Configuration
 
 Edit scenarios/simulator.yaml to persist defaults. Restart the panel after edits.
 Put fictional CSVs under scenarios/orders. The database resolves relative to
@@ -35,7 +50,7 @@ Reset database asks for confirmation and deletes every target_state row in the
 configured simulator database. It retains the schema. Restart or reconcile
 the monitoring backend afterwards because the SQLite sequence can restart.
 
-## Browser checks
+### Browser checks
 
 From the repository root, stop local servers using ports 5000 and 5173 and run
 
@@ -53,14 +68,3 @@ the CLI. It checks the expected results in scenarios/baseline.yaml, compares
 all REST keys and states, and samples two grid rows. Each progress callback
 waits for the visible count before the next batch. This measures latency
 under a paced workload. It does not measure maximum sustained throughput.
-
-## Optional side-by-side bootstrap for existing local projects
-
-From simulator/ run `uv run --no-sync python bootstrap_simulator.py --apply` to add
-a standalone reference panel under panel_610/. The script leaves existing files
-alone. Use --ui to start it, --test for unit tests, --browser to verify installed
-Chromium and --integration for browser tests. Set CHROMIUM_EXE to an absolute
-path to override discovery. Install dependencies with uv sync if needed.
-The panel uses your scenario YAML for CSV replays. Reset-on-start is disabled
-and a separate confirmation clears the configured table. Stop other writers first.
-A fresh checkout can simply use uv run simulator-ui without the bootstrap.
