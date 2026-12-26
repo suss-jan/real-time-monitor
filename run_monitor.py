@@ -121,11 +121,7 @@ def launch(kdb):
                 raise SystemExit(f"Timed out starting port {port}")
         if not kdb:
             print("Simulator  http://127.0.0.1:8088")
-        page = "desk.html" if (WEB / "desk.html").exists() else ""
-        print(
-            "Orders     http://127.0.0.1:5173/" + page + "   ·   Ctrl+C to stop",
-            flush=True,
-        )
+        print("Orders     http://127.0.0.1:5173/   ·   Ctrl+C to stop", flush=True)
         while all(child.poll() is None for child in children):
             time.sleep(0.5)
         raise SystemExit("One service exited. Stopping this run.")

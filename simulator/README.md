@@ -53,14 +53,3 @@ the CLI. It checks the expected results in scenarios/baseline.yaml, compares
 all REST keys and states, and samples two grid rows. Each progress callback
 waits for the visible count before the next batch. This measures latency
 under a paced workload. It does not measure maximum sustained throughput.
-
-## Optional side-by-side bootstrap for existing local projects
-
-From simulator/ run `uv run --no-sync python bootstrap_simulator.py --apply` to add
-a standalone reference panel under panel_610/. The script leaves existing files
-alone. Use --ui to start it, --test for unit tests, --browser to verify installed
-Chromium and --integration for browser tests. Set CHROMIUM_EXE to an absolute
-path to override discovery. Install dependencies with uv sync if needed.
-The panel uses your scenario YAML for CSV replays. Reset-on-start is disabled
-and a separate confirmation clears the configured table. Stop other writers first.
-A fresh checkout can simply use uv run simulator-ui without the bootstrap.
